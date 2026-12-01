@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { conTienda, db, schema } from "@/db";
+import { requireMiembro } from "@/lib/acceso";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const { movimientosInventario: m, variantes: v, productos: p, stockVariantes: s } = schema;
+
+const etiquetaTipo = {
+  entrada: { texto: "Entrada", variante: "success" },
+  salida: { texto: "Salida", variante: "secondary" },
+  ajuste: { texto: "Ajuste", variante: "outline" },
+  venta: { texto: "Venta", variante: "default" },
+  devolucion: { texto: "Devolución", variante: "success" },
+} as const;
+
+export default async function Inventario({ params }: PageProps<"/panel/[slug]/inventario">) {
+  const { slug } = await params;
+  const { tienda } = await requireMiembro(slug);
+
+  const { bajos, movimientos } = await conTienda(tienda.id, async (tx) => {
+    const bajos = await tx
+      .select({ productoId: p.id, producto: p.nombre, variante: v.nombre, stock: s.stock, minimo: v.stockMinimo })
+      .from(v)
+      .innerJoin(p, eq(p.id, v.productoId))
+      .innerJoin(s, eq(s.varianteId, v.id))
+      .where(and(eq(v.activa, true), lte(s.stock, v.stockMinimo)))
+      .orderBy(s.stock)
+      .limit(50);
+    const movimientos = await tx
+      .select({
+        id: m.id,
+        tipo: m.tipo,
+        cantidad: m.cantidad,
+        nota: m.nota,
+        fecha: m.createdAt,
+        usuarioId: m.usuarioId,
+        productoId: p.id,
+        producto: p.nombre,
+        variante: v.nombre,
+      })
+      .from(m)
+      .innerJoin(v, eq(v.id, m.varianteId))
+      .innerJoin(p, eq(p.id, v.productoId))
+      .orderBy(desc(m.createdAt))
+      .limit(100);
+    return { bajos, movimientos };
+  });
+
+  // Los nombres de usuario están fuera del alcance de RLS; se leen aparte.
+  const ids = [...new Set(movimientos.map((x) => x.usuarioId).filter((x): x is string => !!x))];
+  const usuarios = ids.length
+    ? await db().select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))
+    : [];
+  const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
+  const fmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold">Inventario</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Por reponer</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {bajos.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Todo en orden: nada está por debajo del stock mínimo.</p>
+          ) : (
+            <ul className="divide-y">
+              {bajos.map((b, i) => (
+                <li key={i} className="flex items-center justify-between py-2 text-sm">
+                  <Link href={`/panel/${slug}/productos/${b.productoId}`} className="hover:underline">
+                    {b.producto} {b.variante !== "Única" && <span className="text-muted-foreground">({b.variante})</span>}
+                  </Link>
+                  <span className="tabular-nums">
+                    <Badge variant={b.stock <= 0 ? "destructive" : "warning"}>{b.stock}</Badge>{" "}
+                    <span className="text-muted-foreground text-xs">mín. {b.minimo}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Últimos movimientos</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {movimientos.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Aún no hay movimientos. Se registran desde cada producto.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Fecha</TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead className="text-right">Cantidad</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Nota</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {movimientos.map((x) => (
+                  <TableRow key={x.id}>
+                    <TableCell className="whitespace-nowrap">{fmt.format(x.fecha)}</TableCell>
+                    <TableCell>
+                      <Link href={`/panel/${slug}/productos/${x.productoId}`} className="hover:underline">
+                        {x.producto}
+                      </Link>
+                      {x.variante !== "Única" && <span className="text-muted-foreground"> ({x.variante})</span>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={etiquetaTipo[x.tipo].variante}>{etiquetaTipo[x.tipo].texto}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{x.cantidad > 0 ? `+${x.cantidad}` : x.cantidad}</TableCell>
+                    <TableCell className="text-muted-foreground">{x.usuarioId ? (nombre.get(x.usuarioId) ?? "-") : "-"}</TableCell>
+                    <TableCell className="text-muted-foreground max-w-48 truncate">{x.nota}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
