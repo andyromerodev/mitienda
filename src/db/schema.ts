@@ -279,7 +279,7 @@ export const stockVariantes = pgView("stock_variantes", {
 }).existing();
 
 /* -------------------------------------------------------------------------- */
-/*  Ventas (esquema listo; la pantalla de caja viene después)                  */
+/*  Ventas: caja (mostrador) y pedidos por WhatsApp                           */
 /* -------------------------------------------------------------------------- */
 
 export const estadoVenta = pgEnum("estado_venta", ["pendiente", "pagada", "anulada"]);
@@ -299,10 +299,19 @@ export const ventas = pgTable(
     clienteTelefono: text("cliente_telefono"),
     metodoPago: text("metodo_pago"),
     total: numeric("total", { precision: 12, scale: 2 }).notNull(),
+    /** Pedidos por WhatsApp: "delivery" | "recojo" */
+    entrega: text("entrega"),
+    direccion: text("direccion"),
+    nota: text("nota"),
     usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
+    anuladaAt: timestamp("anulada_at", { withTimezone: true }),
+    anuladaPor: text("anulada_por").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("ventas_tienda_numero_uq").on(t.tiendaId, t.numero)],
+  (t) => [
+    uniqueIndex("ventas_tienda_numero_uq").on(t.tiendaId, t.numero),
+    index("ventas_tienda_fecha_idx").on(t.tiendaId, t.createdAt),
+  ],
 );
 
 export const ventaItems = pgTable(
@@ -321,6 +330,8 @@ export const ventaItems = pgTable(
     descripcion: text("descripcion").notNull(),
     cantidad: integer("cantidad").notNull(),
     precioUnitario: numeric("precio_unitario", { precision: 12, scale: 2 }).notNull(),
+    /** Costo de la variante al momento de vender (para calcular ganancia). */
+    costoUnitario: numeric("costo_unitario", { precision: 12, scale: 2 }),
   },
   (t) => [index("venta_items_venta_idx").on(t.ventaId)],
 );
