@@ -5,6 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { exigirPlanVigente, frenarRafagas } from "@/lib/limites";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 
 const esquema = z.object({
@@ -23,6 +24,8 @@ const esquema = z.object({
 export async function registrarMovimiento(slug: string, varianteId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
     const { tienda, usuario } = await requireMiembro(slug);
+    exigirPlanVigente(tienda);
+    await frenarRafagas(usuario.id);
     const r = esquema.safeParse(Object.fromEntries(datos));
     if (!r.success) return { error: r.error.issues[0].message };
     const { tipo, cantidad, costoUnitario, nota } = r.data;

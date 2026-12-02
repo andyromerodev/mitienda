@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { ImageOff, Plus } from "lucide-react";
 import { conTienda } from "@/db";
@@ -7,6 +8,7 @@ import { formatoMoneda } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default async function Productos({ params, searchParams }: PageProps<"/panel/[slug]/productos">) {
@@ -25,15 +27,63 @@ export default async function Productos({ params, searchParams }: PageProps<"/pa
           </Link>
         </Button>
       </div>
-      <form className="max-w-sm">
-        <Input name="q" defaultValue={q} placeholder="Buscar por nombre, marca, SKU o atributo…" />
-      </form>
+      {/* next/form: buscar navega sin recargar toda la página y muestra el skeleton. */}
+      <Form action={`/panel/${slug}/productos`} className="max-w-sm" role="search">
+        <Input
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          aria-label="Buscar productos"
+          defaultValue={q}
+          placeholder="Buscar por nombre, marca, SKU o atributo…"
+        />
+      </Form>
       {productos.length === 0 ? (
         <p className="text-muted-foreground py-10 text-center text-sm">
           {q ? "Ningún producto coincide con la búsqueda." : "Todavía no tienes productos."}
         </p>
       ) : (
-        <div className="rounded-xl border">
+        <>
+        {/* Móvil: tarjetas tocables en lugar de tabla. */}
+        <ul className="divide-y rounded-xl border md:hidden">
+          {productos.map((p) => (
+            <li key={p.id}>
+              <Link
+                href={`/panel/${slug}/productos/${p.id}`}
+                className="active:bg-muted flex min-h-16 items-center gap-3 p-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                {p.imagen ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.imagen} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <div className="bg-muted flex size-14 shrink-0 items-center justify-center rounded-lg">
+                    <ImageOff className="text-muted-foreground size-5" aria-hidden />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{p.nombre}</p>
+                  <p className="text-muted-foreground truncate text-xs">
+                    {[p.marca, p.categoria, p.numVariantes > 1 ? `${p.numVariantes} variantes` : null].filter(Boolean).join(" · ")}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+                    <span className="font-medium whitespace-nowrap">
+                      {p.precioMin == null
+                        ? "-"
+                        : p.precioMin === p.precioMax
+                          ? formatoMoneda(p.precioMin, tienda.moneda)
+                          : `desde ${formatoMoneda(p.precioMin, tienda.moneda)}`}
+                    </span>
+                    <span className={cn("text-muted-foreground text-xs whitespace-nowrap tabular-nums", p.stock <= 0 && "text-destructive")}>
+                      Stock {p.stock}
+                    </span>
+                  </div>
+                </div>
+                {p.publicado ? <Badge variant="success">Publicado</Badge> : <Badge variant="secondary">Oculto</Badge>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden rounded-xl border md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -81,6 +131,7 @@ export default async function Productos({ params, searchParams }: PageProps<"/pa
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );

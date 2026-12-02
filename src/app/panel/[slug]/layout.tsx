@@ -4,25 +4,27 @@ import { diasParaVencer, requireMiembro, suscripcionVigente } from "@/lib/acceso
 import { urlTienda } from "@/lib/dominio";
 import { formatoFecha } from "@/lib/utils";
 import { NavPanel } from "@/components/nav-panel";
+import { BarraPanel } from "@/components/barra-panel";
 
 export default async function TiendaLayout({ children, params }: LayoutProps<"/panel/[slug]">) {
   const { slug } = await params;
-  const { tienda, rol } = await requireMiembro(slug);
+  const { tienda, rol, usuario } = await requireMiembro(slug);
   const vigente = suscripcionVigente(tienda);
   const diasRestantes = diasParaVencer(tienda);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:flex-row">
       <aside className="md:w-56 md:shrink-0">
-        <div className="mb-4">
-          <p className="font-semibold">{tienda.nombre}</p>
+        <div className="flex items-center justify-between gap-2 md:mb-4 md:block">
+          <p className="min-w-0 truncate font-semibold">{tienda.nombre}</p>
           <a
             href={urlTienda(tienda.slug)}
             target="_blank"
             rel="noreferrer"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+            className="text-muted-foreground hover:text-foreground -my-2 inline-flex min-h-11 items-center gap-1 text-sm md:my-0 md:min-h-0 md:text-xs"
           >
-            Ver vitrina <ExternalLink className="size-3" />
+            Ver vitrina <ExternalLink className="size-3" aria-hidden />
+            <span className="sr-only"> (se abre en otra pestaña)</span>
           </a>
         </div>
         <NavPanel slug={slug} esDueno={rol === "dueno"} />
@@ -47,14 +49,20 @@ export default async function TiendaLayout({ children, params }: LayoutProps<"/p
         )}
         {children}
       </div>
+      <BarraPanel
+        slug={slug}
+        esDueno={rol === "dueno"}
+        esAdmin={Boolean(usuario.esAdmin)}
+        urlVitrina={urlTienda(tienda.slug)}
+      />
     </div>
   );
 }
 
 function Aviso({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+    <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p>{children}</p>
     </div>
   );

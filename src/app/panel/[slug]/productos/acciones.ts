@@ -7,10 +7,9 @@ import { z } from "zod";
 import { conTienda, db, schema, type Tx } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
+import { exigirPlanVigente, frenarRafagas, limitesDe } from "@/lib/limites";
 import { BUCKET_PRODUCTOS, borrarObjeto, subirObjeto, validarImagen } from "@/lib/storage";
 import { parseAtributos, slugify } from "@/lib/utils";
-
-const MAX_IMAGENES = 8;
 
 const precio = z.coerce.number().min(0, "El precio no puede ser negativo").max(9_999_999);
 const precioOpcional = z.preprocess((v) => (v === "" || v == null ? undefined : v), precio.optional());
@@ -60,19 +59,21 @@ async function slugLibre(tx: Tx, base: string, excluirId?: string): Promise<stri
   return `${raiz}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, archivos: File[]) {
+async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, archivos: File[], maxImagenes: number) {
   const validos = archivos.filter((a) => a && a.size > 0);
   if (validos.length === 0) return;
   const [{ total }] = await tx.select({ total: count() }).from(schema.imagenesProducto).where(eq(schema.imagenesProducto.productoId, productoId));
-  if (total + validos.length > MAX_IMAGENES) throw new Error(`Máximo ${MAX_IMAGENES} imágenes por producto.`);
+  if (total + validos.length > maxImagenes) throw new Error(`Máximo ${maxImagenes} imágenes por producto en tu plan.`);
   const [{ ultimo }] = await tx.select({ ultimo: max(schema.imagenesProducto.orden) }).from(schema.imagenesProducto).where(eq(schema.imagenesProducto.productoId, productoId));
-  let orden = (ultimo ?? -1) + 1;
-  for (const archivo of validos) {
-    const ext = validarImagen(archivo);
-    const clave = `${tiendaId}/${productoId}/${crypto.randomUUID()}.${ext}`;
-    const { url } = await subirObjeto(BUCKET_PRODUCTOS(), clave, archivo, "public, max-age=31536000, immutable");
-    await tx.insert(schema.imagenesProducto).values({ tiendaId, productoId, clave, url, orden: orden++ });
-  }
+  const inicio = (ultimo ?? -1) + 1;
+  // Valida todo primero y sube en paralelo: con varias fotos tarda lo que la más lenta, no la suma.
+  const claves = validos.map((archivo) => `${tiendaId}/${productoId}/${crypto.randomUUID()}.${validarImagen(archivo)}`);
+  const subidas = await Promise.all(
+    validos.map((archivo, i) => subirObjeto(BUCKET_PRODUCTOS(), claves[i], archivo, "public, max-age=31536000, immutable")),
+  );
+  await tx
+    .insert(schema.imagenesProducto)
+    .values(subidas.map(({ clave, url }, i) => ({ tiendaId, productoId, clave, url, orden: inicio + i })));
 }
 
 /* ----------------------------------------------------------------------------- */
@@ -81,6 +82,8 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
   let productoId: string;
   try {
     const { tienda, usuario } = await requireMiembro(slug);
+    exigirPlanVigente(tienda);
+    await frenarRafagas(usuario.id);
     const p = esquemaProducto.safeParse(leer(datos));
     if (!p.success) return { error: p.error.issues[0].message };
     const v = esquemaVariante.safeParse(leer(datos));
@@ -92,11 +95,17 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
       ? await db().select().from(schema.planes).where(eq(schema.planes.id, tienda.planId))
       : [];
 
+    const limites = limitesDe(tienda, plan);
+
     productoId = await conTienda(tienda.id, async (tx) => {
-      if (plan?.maxProductos != null) {
+      if (limites.productos != null) {
         const [{ total }] = await tx.select({ total: count() }).from(schema.productos);
-        if (total >= plan.maxProductos) {
-          throw new Error(`Tu plan ${plan.nombre} permite ${plan.maxProductos} productos. Mejora tu plan para agregar más.`);
+        if (total >= limites.productos) {
+          throw new Error(
+            tienda.estado === "prueba"
+              ? `La prueba gratis permite ${limites.productos} productos. Elige un plan para agregar más.`
+              : `Tu plan ${plan?.nombre ?? ""} permite ${limites.productos} productos. Mejora tu plan para agregar más.`,
+          );
         }
       }
       const [producto] = await tx
@@ -140,7 +149,7 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
         });
       }
 
-      await guardarImagenes(tx, tienda.id, producto.id, datos.getAll("imagenes") as File[]);
+      await guardarImagenes(tx, tienda.id, producto.id, datos.getAll("imagenes") as File[], limites.imagenesPorProducto);
       return producto.id;
     });
   } catch (e) {
@@ -199,7 +208,11 @@ export async function eliminarProducto(slug: string, productoId: string, _: Esta
 
 export async function guardarVariante(slug: string, productoId: string, varianteId: string | null, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug);
+    if (!varianteId) {
+      exigirPlanVigente(tienda);
+      await frenarRafagas(usuario.id);
+    }
     const v = esquemaVariante.safeParse(leer(datos));
     if (!v.success) return { error: v.error.issues[0].message };
     const valores = {
@@ -217,6 +230,9 @@ export async function guardarVariante(slug: string, productoId: string, variante
       if (varianteId) {
         await tx.update(schema.variantes).set(valores).where(and(eq(schema.variantes.id, varianteId), eq(schema.variantes.productoId, productoId)));
       } else {
+        const { variantesPorProducto } = limitesDe(tienda);
+        const [{ total }] = await tx.select({ total: count() }).from(schema.variantes).where(eq(schema.variantes.productoId, productoId));
+        if (total >= variantesPorProducto) throw new Error(`Máximo ${variantesPorProducto} variantes por producto en tu plan.`);
         await tx.insert(schema.variantes).values({ ...valores, tiendaId: tienda.id, productoId });
       }
     });
@@ -230,14 +246,16 @@ export async function guardarVariante(slug: string, productoId: string, variante
 
 export async function subirImagenes(slug: string, productoId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug);
+    exigirPlanVigente(tienda);
+    await frenarRafagas(usuario.id);
     const archivos = (datos.getAll("imagenes") as File[]).filter((a) => a.size > 0);
     if (archivos.length === 0) return { error: "Elige al menos una imagen." };
     await conTienda(tienda.id, async (tx) => {
       // Confirma que el producto es de esta tienda (RLS) antes de subir.
       const [p] = await tx.select({ id: schema.productos.id }).from(schema.productos).where(eq(schema.productos.id, productoId));
       if (!p) throw new Error("Producto no encontrado.");
-      await guardarImagenes(tx, tienda.id, productoId, archivos);
+      await guardarImagenes(tx, tienda.id, productoId, archivos, limitesDe(tienda).imagenesPorProducto);
     });
   } catch (e) {
     if (esErrorDeNext(e)) throw e;

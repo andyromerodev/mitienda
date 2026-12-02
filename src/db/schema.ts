@@ -111,9 +111,18 @@ export const tiendas = pgTable(
     estado: estadoTienda("estado").notNull().default("prueba"),
     planId: text("plan_id").references(() => planes.id),
     planVenceEn: timestamp("plan_vence_en", { withTimezone: true }),
+    /** Ubigeo INEI: departamento (2 dígitos), provincia (4) y distrito (6). Ver src/lib/ubigeo.ts */
+    departamento: text("departamento"),
+    provincia: text("provincia"),
+    distrito: text("distrito"),
+    /** Si la tienda aparece en Clasificados y Ofertas (además debe tener el plan vigente). */
+    enDirectorio: boolean("en_directorio").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("tiendas_slug_uq").on(t.slug)],
+  (t) => [
+    uniqueIndex("tiendas_slug_uq").on(t.slug),
+    index("tiendas_directorio_idx").on(t.rubro, t.departamento, t.provincia).where(sql`${t.enDirectorio}`),
+  ],
 );
 
 export const miembros = pgTable(
@@ -166,11 +175,16 @@ export const productos = pgTable(
     /** Atributos libres del producto: {"compatible_con": "Honda CG 125", "material": "acero"} */
     atributos: jsonb("atributos").$type<Record<string, string>>().notNull().default({}),
     publicado: boolean("publicado").notNull().default(true),
+    /** Etiqueta de la promoción ("2x1", "Liquidación"). Opcional. */
+    promo: text("promo"),
+    /** Hasta cuándo valen los precios de oferta de sus variantes. null = sin fecha de fin. */
+    ofertaHasta: timestamp("oferta_hasta", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("productos_tienda_slug_uq").on(t.tiendaId, t.slug),
+    index("productos_recientes_idx").on(t.createdAt).where(sql`${t.publicado}`),
     index("productos_tienda_idx").on(t.tiendaId, t.publicado),
     index("productos_atributos_gin").using("gin", t.atributos),
   ],
@@ -192,6 +206,8 @@ export const variantes = pgTable(
     /** Atributos que distinguen la variante: {"talla": "M", "color": "rojo"} */
     atributos: jsonb("atributos").$type<Record<string, string>>().notNull().default({}),
     precio: numeric("precio", { precision: 12, scale: 2 }).notNull(),
+    /** Precio rebajado. Vale si es menor que `precio` y la oferta del producto no venció. */
+    precioOferta: numeric("precio_oferta", { precision: 12, scale: 2 }),
     costo: numeric("costo", { precision: 12, scale: 2 }),
     stockMinimo: integer("stock_minimo").notNull().default(0),
     activa: boolean("activa").notNull().default(true),
@@ -200,6 +216,7 @@ export const variantes = pgTable(
   },
   (t) => [
     index("variantes_producto_idx").on(t.productoId),
+    index("variantes_oferta_idx").on(t.productoId).where(sql`${t.precioOferta} is not null`),
     uniqueIndex("variantes_tienda_sku_uq").on(t.tiendaId, t.sku).where(sql`${t.sku} is not null`),
   ],
 );

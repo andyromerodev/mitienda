@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/acceso";
@@ -39,9 +40,9 @@ export default async function PagosAdmin({ searchParams }: PageProps<"/admin/pag
         <h1 className="text-2xl font-semibold">Pagos por Yape</h1>
         <nav className="flex gap-2 text-sm">
           {(["pendiente", "aprobado", "rechazado"] as const).map((e) => (
-            <a key={e} href={`?estado=${e}`} className={e === estado ? "font-semibold underline" : "text-muted-foreground"}>
+            <Link key={e} href={`/admin/pagos?estado=${e}`} className={e === estado ? "font-semibold underline" : "text-muted-foreground"}>
               {e}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>
@@ -73,10 +74,10 @@ export default async function PagosAdmin({ searchParams }: PageProps<"/admin/pag
               {pago.notaAdmin && <p className="text-muted-foreground">Nota: {pago.notaAdmin}</p>}
               {pago.estado === "pendiente" && (
                 <div className="flex flex-wrap items-end gap-2">
-                  <Formulario action={aprobarPago.bind(null, pago.id)} boton="Aprobar y activar" className="space-y-1">
+                  <Formulario action={aprobarPago.bind(null, pago.id)} boton="Aprobar y activar" enviando="Aprobando…" className="space-y-1">
                     {null}
                   </Formulario>
-                  <Formulario action={rechazarPago.bind(null, pago.id)} boton="Rechazar" variante="outline" className="flex-1 space-y-1">
+                  <Formulario action={rechazarPago.bind(null, pago.id)} boton="Rechazar" enviando="Rechazando…" variante="outline" className="flex-1 space-y-1">
                     <Input name="nota" placeholder="Motivo (lo ve la tienda)" />
                   </Formulario>
                 </div>

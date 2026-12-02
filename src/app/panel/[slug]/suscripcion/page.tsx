@@ -5,7 +5,8 @@ import { formatoFecha, formatoMoneda } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/select";
+import { Selector } from "@/components/ui/selector";
+import { CampoArchivo } from "@/components/campo-archivo";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
 import { enviarPagoYape } from "../acciones";
@@ -19,10 +20,11 @@ const etiquetaEstado = {
 export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/suscripcion">) {
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug, ["dueno"]);
-  const planes = await db().select().from(schema.planes).where(eq(schema.planes.activo, true)).orderBy(asc(schema.planes.orden));
-  const pagos = await conTienda(tienda.id, (tx) =>
-    tx.select().from(schema.pagosSuscripcion).orderBy(desc(schema.pagosSuscripcion.createdAt)).limit(20),
-  );
+  // Planes (plataforma) y pagos (por tienda) no dependen entre sí: en paralelo.
+  const [planes, pagos] = await Promise.all([
+    db().select().from(schema.planes).where(eq(schema.planes.activo, true)).orderBy(asc(schema.planes.orden)),
+    conTienda(tienda.id, (tx) => tx.select().from(schema.pagosSuscripcion).orderBy(desc(schema.pagosSuscripcion.createdAt)).limit(20)),
+  ]);
   const planActual = planes.find((p) => p.id === tienda.planId);
   const vigente = suscripcionVigente(tienda);
 
@@ -70,32 +72,34 @@ export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/s
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Formulario action={enviarPagoYape.bind(null, slug)} boton="Enviar comprobante">
+          <Formulario action={enviarPagoYape.bind(null, slug)} boton="Enviar comprobante" enviando="Enviando comprobante…">
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Plan" htmlFor="plan">
-                <NativeSelect id="plan" name="plan" defaultValue={tienda.planId ?? "basico"}>
-                  {planes.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} · {formatoMoneda(p.precioMensual)}/mes
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Selector
+                  id="plan"
+                  name="plan"
+                  defaultValue={tienda.planId ?? "basico"}
+                  opciones={planes.map((p) => ({
+                    valor: p.id,
+                    etiqueta: `${p.nombre} · ${formatoMoneda(p.precioMensual)}/mes`,
+                    descripcion: p.maxProductos == null ? "Productos ilimitados" : `Hasta ${p.maxProductos} productos`,
+                  }))}
+                />
               </Campo>
               <Campo label="Meses" htmlFor="meses">
-                <NativeSelect id="meses" name="meses" defaultValue="1">
-                  {[1, 3, 6, 12].map((m) => (
-                    <option key={m} value={m}>
-                      {m} {m === 1 ? "mes" : "meses"}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Selector
+                  id="meses"
+                  name="meses"
+                  defaultValue="1"
+                  opciones={[1, 3, 6, 12].map((m) => ({ valor: String(m), etiqueta: `${m} ${m === 1 ? "mes" : "meses"}` }))}
+                />
               </Campo>
             </div>
             <Campo label="Número de operación" htmlFor="numeroOperacion" ayuda="Aparece en el detalle del Yape.">
               <Input id="numeroOperacion" name="numeroOperacion" inputMode="numeric" />
             </Campo>
             <Campo label="Captura del Yape" htmlFor="comprobante">
-              <Input id="comprobante" name="comprobante" type="file" accept="image/jpeg,image/png,image/webp" />
+              <CampoArchivo id="comprobante" name="comprobante" accept="image/jpeg,image/png,image/webp" texto="Elegir captura del Yape" />
             </Campo>
           </Formulario>
         </CardContent>

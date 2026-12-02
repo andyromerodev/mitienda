@@ -1,6 +1,8 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
+import { CampoCategoria } from "@/components/campo-categoria";
+import { Interruptor } from "@/components/ui/interruptor";
 import { RUBROS, type Rubro, atributosATexto } from "@/lib/utils";
 
 type Props = {
@@ -28,12 +30,7 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
           <Input id="marca" name="marca" defaultValue={valores.marca ?? ""} />
         </Campo>
         <Campo label="Categoría" htmlFor="categoria" ayuda="Escribe una nueva o elige una existente.">
-          <Input id="categoria" name="categoria" list="lista-categorias" defaultValue={valores.categoria ?? ""} />
-          <datalist id="lista-categorias">
-            {categorias.map((c) => (
-              <option key={c.id} value={c.nombre} />
-            ))}
-          </datalist>
+          <CampoCategoria id="categoria" name="categoria" categorias={categorias.map((c) => c.nombre)} defaultValue={valores.categoria ?? ""} />
         </Campo>
       </div>
       <Campo label="Descripción" htmlFor="descripcion">
@@ -46,13 +43,12 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
           rows={3}
           placeholder={ejemplo}
           defaultValue={atributosATexto(valores.atributos)}
-          className="font-mono text-xs"
+          className="font-mono text-base md:text-xs"
         />
       </Campo>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="publicado" defaultChecked={valores.publicado ?? true} className="size-4" />
+      <Interruptor name="publicado" defaultChecked={valores.publicado ?? true} descripcion="Apágalo para ocultarlo mientras lo preparas.">
         Mostrar en la vitrina
-      </label>
+      </Interruptor>
     </>
   );
 }
@@ -80,22 +76,22 @@ export function CamposVariante({
             <Input name="nombreVariante" defaultValue={valores.nombre ?? ""} placeholder="Única" />
           </Campo>
           <Campo label="Atributos de la variante" ayuda="talla: M">
-            <Textarea name="atributosVariante" rows={1} defaultValue={atributosATexto(valores.atributos)} className="font-mono text-xs" />
+            <Textarea name="atributosVariante" rows={1} defaultValue={atributosATexto(valores.atributos)} className="font-mono text-base md:text-xs" />
           </Campo>
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-4">
         <Campo label="Precio de venta">
-          <Input name="precio" type="number" step="0.01" min="0" required defaultValue={valores.precio} />
+          <Input name="precio" type="number" inputMode="decimal" step="0.01" min="0" required defaultValue={valores.precio} />
         </Campo>
         <Campo label="Costo">
-          <Input name="costo" type="number" step="0.01" min="0" defaultValue={valores.costo ?? ""} />
+          <Input name="costo" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={valores.costo ?? ""} />
         </Campo>
         <Campo label="SKU / código">
           <Input name="sku" defaultValue={valores.sku ?? ""} />
         </Campo>
         <Campo label="Stock mínimo" ayuda="Te avisamos al llegar aquí">
-          <Input name="stockMinimo" type="number" min="0" step="1" defaultValue={valores.stockMinimo ?? 0} />
+          <Input name="stockMinimo" type="number" inputMode="numeric" min="0" step="1" defaultValue={valores.stockMinimo ?? 0} />
         </Campo>
       </div>
       <Campo label="Código de barras">

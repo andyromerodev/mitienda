@@ -6,19 +6,19 @@ import { AwsClient } from "aws4fetch";
  * fetch) porque es liviano y funciona igual en Node y en Cloudflare Workers.
  */
 function cliente() {
-  const accessKeyId = process.env.S3_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
   if (!accessKeyId || !secretAccessKey) throw new Error("Faltan S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY");
   return new AwsClient({
     accessKeyId,
     secretAccessKey,
     service: "s3",
-    region: process.env.S3_REGION ?? "us-east-1",
+    region: process.env.S3_REGION ?? process.env.AWS_REGION ?? "us-east-1",
   });
 }
 
 function endpoint(): string {
-  const e = process.env.S3_ENDPOINT;
+  const e = process.env.S3_ENDPOINT ?? process.env.AWS_ENDPOINT_URL_S3;
   if (!e) throw new Error("Falta S3_ENDPOINT");
   return e.replace(/\/$/, "");
 }

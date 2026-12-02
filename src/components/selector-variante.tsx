@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Minus, Plus } from "lucide-react";
 import { cn, formatoMoneda } from "@/lib/utils";
 
 type Variante = { id: string; nombre: string; precio: string; stock: number; atributos: Record<string, string>; sku: string | null };
@@ -36,12 +36,16 @@ export function SelectorVariante({
             <button
               key={v.id}
               type="button"
-              onClick={() => setElegida(v)}
+              onClick={() => {
+                setElegida(v);
+                setCantidad((c) => Math.max(1, Math.min(c, v.stock)));
+              }}
               className={cn(
-                "rounded-md border px-3 py-1.5 text-sm",
+                "min-h-11 rounded-md border px-4 text-sm md:min-h-9 md:px-3",
                 v.id === elegida.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
                 v.stock <= 0 && "opacity-50 line-through",
               )}
+              aria-pressed={v.id === elegida.id}
             >
               {v.nombre}
             </button>
@@ -53,22 +57,41 @@ export function SelectorVariante({
       </p>
       {whatsapp && !agotado && (
         <div className="flex gap-2">
-          <input
-            type="number"
-            min={1}
-            max={elegida.stock}
-            value={cantidad}
-            onChange={(e) => setCantidad(Math.max(1, Math.min(elegida.stock, Number(e.target.value) || 1)))}
-            className="w-20 rounded-md border px-3"
-            aria-label="Cantidad"
-          />
+          <div role="group" aria-label="Cantidad" className="flex items-center rounded-md border">
+            <button
+              type="button"
+              aria-label="Quitar uno"
+              disabled={cantidad <= 1}
+              onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+              className="hover:bg-muted flex size-11 items-center justify-center rounded-l-md disabled:opacity-40"
+            >
+              <Minus className="size-4" />
+            </button>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={cantidad}
+              onChange={(e) => setCantidad(Math.max(1, Math.min(elegida.stock, Number(e.target.value.replace(/\D/g, "")) || 1)))}
+              className="w-10 bg-transparent text-center text-base font-medium tabular-nums outline-none"
+              aria-label="Cantidad"
+            />
+            <button
+              type="button"
+              aria-label="Agregar uno"
+              disabled={cantidad >= elegida.stock}
+              onClick={() => setCantidad((c) => Math.min(elegida.stock, c + 1))}
+              className="hover:bg-muted flex size-11 items-center justify-center rounded-r-md disabled:opacity-40"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
           <a
             href={`https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(mensaje)}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-green-600 px-4 py-2.5 font-medium text-white hover:bg-green-700"
+            className="inline-flex flex-1 items-center justify-center gap-2 min-h-11 rounded-md bg-green-700 px-4 py-2.5 font-medium text-white hover:bg-green-800"
           >
-            <MessageCircle className="size-5" /> Pedir por WhatsApp
+            <MessageCircle className="size-5" aria-hidden /> Pedir por WhatsApp
           </a>
         </div>
       )}

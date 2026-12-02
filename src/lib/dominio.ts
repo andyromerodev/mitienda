@@ -24,9 +24,22 @@ export function slugDesdeHost(host: string | null | undefined): string | null {
   return sub;
 }
 
+/**
+ * workers.dev no admite un subdominio más por tienda, así que ahí las
+ * vitrinas viven en una ruta: <raíz>/tienda/<slug>.
+ */
+export function tiendasEnSubdominio(raiz: string): boolean {
+  return !raiz.split(":")[0].endsWith(".workers.dev");
+}
+
+/** Dirección de la vitrina sin protocolo, para mostrarla en textos. */
+export function direccionTienda(slug: string, raiz = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000"): string {
+  return tiendasEnSubdominio(raiz) ? `${slug}.${raiz}` : `${raiz}/tienda/${slug}`;
+}
+
 /** URL pública de la vitrina de una tienda. */
 export function urlTienda(slug: string): string {
   const raiz = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
   const protocolo = raiz.startsWith("localhost") ? "http" : "https";
-  return `${protocolo}://${slug}.${raiz}`;
+  return `${protocolo}://${direccionTienda(slug, raiz)}`;
 }

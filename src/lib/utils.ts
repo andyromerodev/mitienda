@@ -48,13 +48,35 @@ export function atributosATexto(attrs: Record<string, string> | null | undefined
     .join("\n");
 }
 
+/**
+ * Rubros de tienda. La clave se guarda en tiendas.rubro (texto libre en la base),
+ * así que agregar uno nuevo no necesita migración. No cambies claves existentes.
+ */
 export const RUBROS = {
   minimarket: { nombre: "Minimarket / bodega", atributos: "contenido: 1 L\npresentación: botella" },
+  botica: { nombre: "Farmacia / botica", atributos: "presentación: caja x 10 tabletas\nlaboratorio: Genfar" },
   ropa: { nombre: "Ropa y calzado", atributos: "material: algodón\ngénero: unisex" },
+  belleza: { nombre: "Belleza y cosméticos", atributos: "contenido: 250 ml\ntipo de piel: mixta" },
+  joyeria: { nombre: "Joyería y accesorios", atributos: "material: plata 950\ntalla: 7" },
   repuestos: { nombre: "Repuestos moto / auto", atributos: "compatible con: Honda CG 125\naño: 2015-2022\ncódigo OEM: 12345" },
-  ferreteria: { nombre: "Ferretería", atributos: "medida: 1/2\"\nmaterial: acero" },
-  tecnologia: { nombre: "Tecnología", atributos: "garantía: 12 meses\nmodelo: X100" },
+  ferreteria: { nombre: "Ferretería y construcción", atributos: "medida: 1/2\"\nmaterial: acero" },
+  tecnologia: { nombre: "Tecnología y celulares", atributos: "garantía: 12 meses\nmodelo: X100" },
+  libreria: { nombre: "Librería y útiles", atributos: "marca: Faber-Castell\npresentación: caja x 12" },
+  jugueteria: { nombre: "Juguetería", atributos: "edad: 3+ años\nmaterial: plástico" },
+  hogar: { nombre: "Hogar y bazar", atributos: "material: vidrio\nmedidas: 30 x 20 cm" },
+  mascotas: { nombre: "Mascotas / veterinaria", atributos: "especie: perro\npeso: 15 kg" },
+  panaderia: { nombre: "Panadería y pastelería", atributos: "porciones: 12\nsabor: chocolate" },
+  restaurante: { nombre: "Restaurante y comidas", atributos: "porción: personal\nincluye: papas y ensalada" },
+  licoreria: { nombre: "Licorería", atributos: "contenido: 750 ml\ngrado: 40°" },
+  deportes: { nombre: "Deportes", atributos: "talla: M\ndeporte: fútbol" },
+  agro: { nombre: "Agro y semillas", atributos: "presentación: saco 50 kg\nuso: abono" },
+  regalos: { nombre: "Florería y regalos", atributos: "tamaño: mediano\nocasión: cumpleaños" },
   otro: { nombre: "Otro", atributos: "" },
 } as const;
 
 export type Rubro = keyof typeof RUBROS;
+
+/** Nombre legible del rubro; si la clave no existe, devuelve la clave tal cual. */
+export function nombreRubro(rubro: string | null | undefined): string {
+  return rubro && rubro in RUBROS ? RUBROS[rubro as Rubro].nombre : (rubro ?? "-");
+}

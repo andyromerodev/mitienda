@@ -1,8 +1,7 @@
 import { requireMiembro } from "@/lib/acceso";
-import { RUBROS } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/select";
+import { SelectorRubro } from "@/components/selector-rubro";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
@@ -22,13 +21,7 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
             <Input id="nombre" name="nombre" required defaultValue={tienda.nombre} />
           </Campo>
           <Campo label="Rubro" htmlFor="rubro">
-            <NativeSelect id="rubro" name="rubro" defaultValue={tienda.rubro}>
-              {Object.entries(RUBROS).map(([id, r]) => (
-                <option key={id} value={id}>
-                  {r.nombre}
-                </option>
-              ))}
-            </NativeSelect>
+            <SelectorRubro id="rubro" name="rubro" defaultValue={tienda.rubro} />
           </Campo>
           <Campo label="Descripción" htmlFor="descripcion" ayuda="Aparece en la portada de tu vitrina.">
             <Textarea id="descripcion" name="descripcion" defaultValue={tienda.descripcion ?? ""} />
