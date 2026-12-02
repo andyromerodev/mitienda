@@ -136,7 +136,7 @@ export function MaquetaCelular() {
                   </div>
 
                   {/* Cabecera de la tienda */}
-                  <div className="bg-gradient-to-br from-emerald-600 to-emerald-700 px-4 pt-[6.75rem] pb-3.5 text-white">
+                  <div className="bg-gradient-to-br from-emerald-600 to-emerald-700 px-4 pt-[7.25rem] pb-3.5 text-white">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-9 items-center justify-center rounded-full bg-white/20">
                         <Store className="size-4" />
@@ -209,7 +209,7 @@ export function MaquetaCelular() {
       </m.div>
 
       {/* Tarjetas flotantes alrededor (pantallas medianas en adelante) */}
-      <Flotar className="absolute top-[22%] -left-28 hidden sm:block lg:-left-20 xl:-left-32" retraso={0.6} distancia={9}>
+      <Flotar className="absolute top-[24%] -left-28 hidden sm:block lg:-left-20 xl:-left-44" retraso={0.6} distancia={9}>
         <m.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}

@@ -167,7 +167,9 @@ export default function Inicio() {
                 <Presionable>
                   <Button asChild className="px-3 sm:px-4">
                     <Link href="/registro">
-                      Crear <span className="hidden sm:inline">mi tienda</span>
+                      <span>
+                        Crear<span className="hidden sm:inline"> mi tienda</span>
+                      </span>
                     </Link>
                   </Button>
                 </Presionable>
