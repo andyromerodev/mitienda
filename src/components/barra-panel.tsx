@@ -15,6 +15,7 @@ import {
   Package,
   Settings,
   ShieldCheck,
+  Store,
   Users,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -23,7 +24,7 @@ import { HojaInferior } from "@/components/ui/hoja-inferior";
 import { cn } from "@/lib/utils";
 
 /**
- * Navegación del panel en móvil: 3 secciones de uso diario + "Más"
+ * Navegación del panel en móvil: 4 secciones de uso diario + "Más"
  * (equipo, suscripción, ajustes, vitrina, admin y salir).
  */
 export function BarraPanel({
@@ -46,6 +47,7 @@ export function BarraPanel({
 
   const principales = [
     { href: base, etiqueta: "Resumen", icono: LayoutDashboard, activo: pathname === base },
+    { href: `${base}/caja`, etiqueta: "Caja", icono: Store, activo: pathname.startsWith(`${base}/caja`) },
     { href: `${base}/productos`, etiqueta: "Productos", icono: Package, activo: pathname.startsWith(`${base}/productos`) },
     { href: `${base}/inventario`, etiqueta: "Inventario", icono: Boxes, activo: pathname.startsWith(`${base}/inventario`) },
   ];

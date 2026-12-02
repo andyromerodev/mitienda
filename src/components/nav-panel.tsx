@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, ChartColumn, CreditCard, LayoutDashboard, Loader2, Package, Settings, Users } from "lucide-react";
+import { Boxes, ChartColumn, Store, CreditCard, LayoutDashboard, Loader2, Package, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function NavPanel({ slug, esDueno }: { slug: string; esDueno: boolean }) {
@@ -10,6 +10,7 @@ export function NavPanel({ slug, esDueno }: { slug: string; esDueno: boolean }) 
   const base = `/panel/${slug}`;
   const items = [
     { href: base, label: "Resumen", icon: LayoutDashboard, exacto: true },
+    { href: `${base}/caja`, label: "Caja", icon: Store },
     { href: `${base}/productos`, label: "Productos", icon: Package },
     { href: `${base}/inventario`, label: "Inventario", icon: Boxes },
     ...(esDueno
