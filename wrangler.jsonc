@@ -17,6 +17,11 @@
   ],
   "observability": { "enabled": true },
 
+  // Ejecuta el Worker junto a la base de Neon (aws us-east-2, Ohio). Cada página hace varias
+  // consultas seguidas; desde el borde de Lima cada una cruza el continente, desde Ohio es ~1 ms.
+  // El visitante solo paga un viaje largo (el HTML), no uno por consulta. Gratis en el plan Free.
+  "placement": { "mode": "targeted", "region": "aws:us-east-2" },
+
   // Variables públicas (no secretas). Los secretos van con `wrangler secret put`:
   //   DATABASE_URL, BETTER_AUTH_SECRET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
   "vars": {

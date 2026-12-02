@@ -19,10 +19,11 @@ const etiquetaEstado = {
 export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/suscripcion">) {
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug, ["dueno"]);
-  const planes = await db().select().from(schema.planes).where(eq(schema.planes.activo, true)).orderBy(asc(schema.planes.orden));
-  const pagos = await conTienda(tienda.id, (tx) =>
-    tx.select().from(schema.pagosSuscripcion).orderBy(desc(schema.pagosSuscripcion.createdAt)).limit(20),
-  );
+  // Planes (plataforma) y pagos (por tienda) no dependen entre sí: en paralelo.
+  const [planes, pagos] = await Promise.all([
+    db().select().from(schema.planes).where(eq(schema.planes.activo, true)).orderBy(asc(schema.planes.orden)),
+    conTienda(tienda.id, (tx) => tx.select().from(schema.pagosSuscripcion).orderBy(desc(schema.pagosSuscripcion.createdAt)).limit(20)),
+  ]);
   const planActual = planes.find((p) => p.id === tienda.planId);
   const vigente = suscripcionVigente(tienda);
 
@@ -70,7 +71,7 @@ export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/s
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Formulario action={enviarPagoYape.bind(null, slug)} boton="Enviar comprobante">
+          <Formulario action={enviarPagoYape.bind(null, slug)} boton="Enviar comprobante" enviando="Enviando comprobante…">
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Plan" htmlFor="plan">
                 <NativeSelect id="plan" name="plan" defaultValue={tienda.planId ?? "basico"}>

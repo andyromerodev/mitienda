@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -7,13 +8,14 @@ import { obtenerProducto } from "@/lib/consultas";
 import { baseVitrina, tiendaPublica } from "@/lib/vitrina";
 import { SelectorVariante } from "@/components/selector-variante";
 
-async function cargar(slug: string, productoSlug: string) {
+// cache(): generateMetadata y la página comparten la misma consulta en vez de repetirla.
+const cargar = cache(async (slug: string, productoSlug: string) => {
   const { tienda, disponible } = await tiendaPublica(slug);
   if (!disponible) notFound();
   const producto = await conTienda(tienda.id, (tx) => obtenerProducto(tx, { slug: productoSlug }));
   if (!producto || !producto.publicado) notFound();
   return { tienda, producto };
-}
+});
 
 export async function generateMetadata({ params }: PageProps<"/tienda/[slug]/p/[producto]">): Promise<Metadata> {
   const { slug, producto: ps } = await params;

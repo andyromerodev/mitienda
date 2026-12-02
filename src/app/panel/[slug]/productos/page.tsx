@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { ImageOff, Plus } from "lucide-react";
 import { conTienda } from "@/db";
@@ -25,9 +26,10 @@ export default async function Productos({ params, searchParams }: PageProps<"/pa
           </Link>
         </Button>
       </div>
-      <form className="max-w-sm">
-        <Input name="q" defaultValue={q} placeholder="Buscar por nombre, marca, SKU o atributo…" />
-      </form>
+      {/* next/form: buscar navega sin recargar toda la página y muestra el skeleton. */}
+      <Form action={`/panel/${slug}/productos`} className="max-w-sm">
+        <Input name="q" type="search" defaultValue={q} placeholder="Buscar por nombre, marca, SKU o atributo…" />
+      </Form>
       {productos.length === 0 ? (
         <p className="text-muted-foreground py-10 text-center text-sm">
           {q ? "Ningún producto coincide con la búsqueda." : "Todavía no tienes productos."}

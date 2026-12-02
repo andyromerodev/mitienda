@@ -21,7 +21,7 @@ export default async function NuevaTienda() {
           <CardDescription>Tienes 14 días de prueba con el plan Básico. Luego pagas por Yape.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Formulario action={crearTienda} boton="Crear tienda">
+          <Formulario action={crearTienda} boton="Crear tienda" enviando="Creando tienda…">
             <Campo label="Nombre del negocio" htmlFor="nombre">
               <Input id="nombre" name="nombre" required placeholder="Repuestos El Rápido" />
             </Campo>

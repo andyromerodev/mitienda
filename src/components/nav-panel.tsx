@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, CreditCard, LayoutDashboard, Package, Settings, Users } from "lucide-react";
+import { Boxes, CreditCard, LayoutDashboard, Loader2, Package, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function NavPanel({ slug, esDueno }: { slug: string; esDueno: boolean }) {
@@ -33,10 +33,16 @@ export function NavPanel({ slug, esDueno }: { slug: string; esDueno: boolean }) 
               activo ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted",
             )}
           >
-            <Icon className="size-4" /> {label}
+            <IconoNav icono={Icon} /> {label}
           </Link>
         );
       })}
     </nav>
   );
+}
+
+/** Mientras la sección carga, el ícono del enlace se vuelve un spinner (respuesta inmediata al clic). */
+function IconoNav({ icono: Icon }: { icono: React.ComponentType<{ className?: string }> }) {
+  const { pending } = useLinkStatus();
+  return pending ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />;
 }
