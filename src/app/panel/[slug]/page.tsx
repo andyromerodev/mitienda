@@ -1,32 +1,51 @@
 import Link from "next/link";
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { urlTienda } from "@/lib/dominio";
+import { Badge } from "@/components/ui/badge";
+import { formatoMoneda } from "@/lib/utils";
+
+const { variantes: v, productos: p, stockVariantes: s } = schema;
 
 export default async function Resumen({ params }: PageProps<"/panel/[slug]">) {
   const { slug } = await params;
-  const { tienda } = await requireMiembro(slug);
+  const { tienda, rol } = await requireMiembro(slug);
+  const esDueno = rol === "dueno";
 
-  const { productos, stockBajo, movimientosHoy } = await conTienda(tienda.id, async (tx) => {
-    const [{ productos }] = await tx.select({ productos: count() }).from(schema.productos);
-    const [{ stockBajo }] = await tx
-      .select({ stockBajo: count() })
-      .from(schema.variantes)
-      .innerJoin(schema.stockVariantes, eq(schema.stockVariantes.varianteId, schema.variantes.id))
-      .where(and(eq(schema.variantes.activa, true), lte(schema.stockVariantes.stock, schema.variantes.stockMinimo)));
-    const [{ movimientosHoy }] = await tx
-      .select({ movimientosHoy: count() })
-      .from(schema.movimientosInventario)
-      .where(gte(schema.movimientosInventario.createdAt, sql`date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima'`));
-    return { productos, stockBajo, movimientosHoy };
+  // Los tres números en una sola consulta (un viaje a la base en vez de tres).
+  const { productos, stockBajo, movimientosHoy, ventasSemana, bajos } = await conTienda(tienda.id, async (tx) => {
+    const { rows } = await tx.execute<{ productos: number; stockBajo: number; movimientosHoy: number; ventasSemana: number }>(sql`
+      select
+        (select count(*) from ${schema.productos})::int as "productos",
+        (select count(*) from ${schema.variantes} v join ${schema.stockVariantes} s on s.variante_id = v.id
+          where v.activa and s.stock <= v.stock_minimo)::int as "stockBajo",
+        (select count(*) from ${schema.movimientosInventario}
+          where created_at >= date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima')::int as "movimientosHoy",
+        (select coalesce(sum(total), 0) from ${schema.ventas}
+          where estado = 'pagada'
+            and created_at >= (date_trunc('day', now() at time zone 'America/Lima') - interval '6 days') at time zone 'America/Lima')::float8 as "ventasSemana"
+    `);
+    // Alerta de stock bajo: las 5 variantes más cerca de agotarse (umbral = stock mínimo de cada una).
+    const bajos = await tx
+      .select({ productoId: p.id, producto: p.nombre, variante: v.nombre, stock: s.stock, minimo: v.stockMinimo })
+      .from(v)
+      .innerJoin(p, eq(p.id, v.productoId))
+      .innerJoin(s, eq(s.varianteId, v.id))
+      .where(and(eq(v.activa, true), lte(s.stock, v.stockMinimo)))
+      .orderBy(asc(s.stock), asc(p.nombre))
+      .limit(5);
+    return { ...rows[0], bajos };
   });
 
   const tarjetas = [
     { titulo: "Productos", valor: productos, href: `/panel/${slug}/productos` },
     { titulo: "Con stock bajo", valor: stockBajo, href: `/panel/${slug}/inventario?bajo=1` },
     { titulo: "Movimientos hoy", valor: movimientosHoy, href: `/panel/${slug}/inventario` },
+    ...(esDueno
+      ? [{ titulo: "Ventas, últimos 7 días", valor: formatoMoneda(ventasSemana, tienda.moneda), href: `/panel/${slug}/reportes` }]
+      : []),
   ];
 
   return (
@@ -40,18 +59,43 @@ export default async function Resumen({ params }: PageProps<"/panel/[slug]">) {
           </a>
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={esDueno ? "grid grid-cols-2 gap-4 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-3"}>
         {tarjetas.map((t) => (
           <Link key={t.titulo} href={t.href}>
             <Card className="hover:bg-muted/40 transition-colors">
               <CardHeader>
                 <CardDescription>{t.titulo}</CardDescription>
-                <CardTitle className="text-3xl">{t.valor}</CardTitle>
+                <CardTitle className="text-2xl tabular-nums sm:text-3xl">{t.valor}</CardTitle>
               </CardHeader>
             </Card>
           </Link>
         ))}
       </div>
+      {bajos.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle>Por reponer</CardTitle>
+            <Link className="text-muted-foreground hover:text-foreground -my-2 inline-flex min-h-11 items-center text-sm underline" href={`/panel/${slug}/inventario?bajo=1`}>
+              {stockBajo > bajos.length ? `Ver los ${stockBajo}` : "Ver inventario"}
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {bajos.map((b, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 text-sm">
+                  <Link href={`/panel/${slug}/productos/${b.productoId}`} className="block min-h-11 min-w-0 flex-1 truncate py-3 hover:underline">
+                    {b.producto} {b.variante !== "Única" && <span className="text-muted-foreground">({b.variante})</span>}
+                  </Link>
+                  <span className="shrink-0 tabular-nums">
+                    <Badge variant={b.stock <= 0 ? "destructive" : "warning"}>{b.stock <= 0 ? "Agotado" : `Quedan ${b.stock}`}</Badge>{" "}
+                    <span className="text-muted-foreground text-xs">mín. {b.minimo}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       {productos === 0 && (
         <Card>
           <CardContent>

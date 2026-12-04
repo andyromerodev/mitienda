@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin, suscripcionVigente } from "@/lib/acceso";
 import { urlTienda } from "@/lib/dominio";
-import { formatoFecha } from "@/lib/utils";
+import { formatoFecha, nombreRubro } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Formulario } from "@/components/formulario";
@@ -40,7 +40,7 @@ export default async function TiendasAdmin() {
                 </a>
                 <p className="text-muted-foreground text-xs">{tienda.slug}</p>
               </TableCell>
-              <TableCell>{tienda.rubro}</TableCell>
+              <TableCell>{nombreRubro(tienda.rubro)}</TableCell>
               <TableCell>{plan ?? "—"}</TableCell>
               <TableCell>
                 <Badge variant={suscripcionVigente(tienda) ? "success" : "destructive"}>{tienda.estado}</Badge>

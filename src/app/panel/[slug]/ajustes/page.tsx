@@ -1,8 +1,9 @@
 import { requireMiembro } from "@/lib/acceso";
-import { RUBROS } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/select";
+import { SelectorRubro } from "@/components/selector-rubro";
+import { SelectorRegion } from "@/components/selector-region";
+import { Interruptor } from "@/components/ui/interruptor";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
@@ -22,13 +23,7 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
             <Input id="nombre" name="nombre" required defaultValue={tienda.nombre} />
           </Campo>
           <Campo label="Rubro" htmlFor="rubro">
-            <NativeSelect id="rubro" name="rubro" defaultValue={tienda.rubro}>
-              {Object.entries(RUBROS).map(([id, r]) => (
-                <option key={id} value={id}>
-                  {r.nombre}
-                </option>
-              ))}
-            </NativeSelect>
+            <SelectorRubro id="rubro" name="rubro" defaultValue={tienda.rubro} />
           </Campo>
           <Campo label="Descripción" htmlFor="descripcion" ayuda="Aparece en la portada de tu vitrina.">
             <Textarea id="descripcion" name="descripcion" defaultValue={tienda.descripcion ?? ""} />
@@ -41,6 +36,19 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
               <Input id="direccion" name="direccion" defaultValue={tienda.direccion ?? ""} />
             </Campo>
           </div>
+          <Campo label="Ubicación" ayuda="Así te encuentran en Clasificados y Ofertas por departamento, provincia y distrito.">
+            <SelectorRegion
+              valor={{ dep: tienda.departamento ?? undefined, prov: tienda.provincia ?? undefined, dist: tienda.distrito ?? undefined }}
+              nombres={{ dep: "departamento", prov: "provincia", dist: "distrito" }}
+            />
+          </Campo>
+          <Interruptor
+            name="enDirectorio"
+            defaultChecked={tienda.enDirectorio}
+            descripcion="Tu tienda y tus productos publicados se muestran en el directorio público de MiTienda."
+          >
+            Aparecer en Clasificados y Ofertas
+          </Interruptor>
           <p className="text-muted-foreground text-xs">La dirección web ({tienda.slug}) no se puede cambiar por ahora.</p>
         </Formulario>
       </CardContent>

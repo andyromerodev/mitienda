@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, lte } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,9 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug);
 
-  const { bajos, movimientos } = await conTienda(tienda.id, async (tx) => {
+  // Datos de la tienda (con RLS) y nombres de usuario (fuera de RLS) en paralelo.
+  const [{ bajos, movimientos }, usuarios] = await Promise.all([
+  conTienda(tienda.id, async (tx) => {
     const bajos = await tx
       .select({ productoId: p.id, producto: p.nombre, variante: v.nombre, stock: s.stock, minimo: v.stockMinimo })
       .from(v)
@@ -47,13 +49,15 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
       .orderBy(desc(m.createdAt))
       .limit(100);
     return { bajos, movimientos };
-  });
-
-  // Los nombres de usuario están fuera del alcance de RLS; se leen aparte.
-  const ids = [...new Set(movimientos.map((x) => x.usuarioId).filter((x): x is string => !!x))];
-  const usuarios = ids.length
-    ? await db().select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))
-    : [];
+  }),
+    // Los nombres de usuario están fuera del alcance de RLS: se leen con la conexión de plataforma,
+    // filtrando explícitamente por esta tienda.
+    db()
+      .selectDistinct({ id: schema.user.id, name: schema.user.name })
+      .from(m)
+      .innerJoin(schema.user, eq(schema.user.id, m.usuarioId))
+      .where(eq(m.tiendaId, tienda.id)),
+  ]);
   const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
   const fmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 
@@ -71,11 +75,14 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
           ) : (
             <ul className="divide-y">
               {bajos.map((b, i) => (
-                <li key={i} className="flex items-center justify-between py-2 text-sm">
-                  <Link href={`/panel/${slug}/productos/${b.productoId}`} className="hover:underline">
+                <li key={i} className="flex items-center justify-between gap-3 text-sm">
+                  <Link
+                    href={`/panel/${slug}/productos/${b.productoId}`}
+                    className="block min-h-11 min-w-0 flex-1 py-3 hover:underline"
+                  >
                     {b.producto} {b.variante !== "Única" && <span className="text-muted-foreground">({b.variante})</span>}
                   </Link>
-                  <span className="tabular-nums">
+                  <span className="shrink-0 tabular-nums">
                     <Badge variant={b.stock <= 0 ? "destructive" : "warning"}>{b.stock}</Badge>{" "}
                     <span className="text-muted-foreground text-xs">mín. {b.minimo}</span>
                   </span>
@@ -94,6 +101,28 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
           {movimientos.length === 0 ? (
             <p className="text-muted-foreground text-sm">Aún no hay movimientos. Se registran desde cada producto.</p>
           ) : (
+            <>
+            {/* Móvil: una tarjeta por movimiento en lugar de tabla de 6 columnas. */}
+            <ul className="divide-y md:hidden">
+              {movimientos.map((x) => (
+                <li key={x.id} className="space-y-1 py-3 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/panel/${slug}/productos/${x.productoId}`} className="min-w-0 font-medium hover:underline">
+                      {x.producto}
+                      {x.variante !== "Única" && <span className="text-muted-foreground font-normal"> ({x.variante})</span>}
+                    </Link>
+                    <span className="shrink-0 font-semibold tabular-nums">{x.cantidad > 0 ? `+${x.cantidad}` : x.cantidad}</span>
+                  </div>
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    <Badge variant={etiquetaTipo[x.tipo].variante}>{etiquetaTipo[x.tipo].texto}</Badge>
+                    <span>{fmt.format(x.fecha)}</span>
+                    {x.usuarioId && nombre.get(x.usuarioId) && <span>· {nombre.get(x.usuarioId)}</span>}
+                  </div>
+                  {x.nota && <p className="text-muted-foreground text-xs break-words">{x.nota}</p>}
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -125,6 +154,8 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
                 ))}
               </TableBody>
             </Table>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

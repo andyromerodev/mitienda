@@ -8,6 +8,7 @@ import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { BUCKET_COMPROBANTES, subirObjeto, validarImagen } from "@/lib/storage";
 import { RUBROS } from "@/lib/utils";
+import { codigoValido } from "@/lib/ubigeo";
 
 /* Equipo ------------------------------------------------------------------- */
 
@@ -66,7 +67,18 @@ const esquemaAjustes = z.object({
   whatsapp: z.string().trim().max(20).optional(),
   direccion: z.string().trim().max(200).optional(),
   rubro: z.enum(Object.keys(RUBROS) as [string, ...string[]]),
+  departamento: z.string().optional(),
+  provincia: z.string().optional(),
+  distrito: z.string().optional(),
 });
+
+/** Deja solo códigos de ubigeo que existen y encajan entre sí (distrito dentro de su provincia, etc.). */
+function region(d?: string, p?: string, x?: string) {
+  const departamento = codigoValido(d, 2) ? d! : null;
+  const provincia = departamento && codigoValido(p, 4) && p!.startsWith(departamento) ? p! : null;
+  const distrito = provincia && codigoValido(x, 6) && x!.startsWith(provincia) ? x! : null;
+  return { departamento, provincia, distrito };
+}
 
 export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
@@ -82,6 +94,8 @@ export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormD
           descripcion: r.data.descripcion || null,
           whatsapp: r.data.whatsapp?.replace(/\D/g, "") || null,
           direccion: r.data.direccion || null,
+          ...region(r.data.departamento, r.data.provincia, r.data.distrito),
+          enDirectorio: datos.get("enDirectorio") === "on",
         })
         .where(eq(schema.tiendas.id, tienda.id)),
     );

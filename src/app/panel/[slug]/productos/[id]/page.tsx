@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ChevronDown, ExternalLink, Plus } from "lucide-react";
 import { conTienda } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { listarCategorias, obtenerProducto } from "@/lib/consultas";
@@ -8,9 +8,10 @@ import { urlTienda } from "@/lib/dominio";
 import { formatoMoneda } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CampoFotos } from "@/components/campo-fotos";
 import { CamposProducto, CamposVariante } from "@/components/campos-producto";
 import { Formulario } from "@/components/formulario";
+import { Interruptor } from "@/components/ui/interruptor";
 import { FormularioMovimiento } from "@/components/formulario-movimiento";
 import { registrarMovimiento } from "../../inventario/acciones";
 import { actualizarProducto, borrarImagen, eliminarProducto, guardarVariante, subirImagenes } from "../acciones";
@@ -26,7 +27,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/panel/${slug}/productos`} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm">
+        <Link href={`/panel/${slug}/productos`} className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 text-sm">
           <ArrowLeft className="size-4" /> Productos
         </Link>
         {producto.publicado && (
@@ -34,7 +35,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
             href={`${urlTienda(tienda.slug)}/p/${producto.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 text-sm"
           >
             Ver en la vitrina <ExternalLink className="size-3" />
           </a>
@@ -71,9 +72,11 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
                   <Formulario
                     action={borrarImagen.bind(null, slug, producto.id, img.id)}
                     boton="Quitar"
+                    enviando="Quitando…"
                     variante="ghost"
                     confirmar="¿Quitar esta foto?"
-                    className="space-y-1 [&_button]:h-7 [&_button]:w-full [&_button]:text-xs"
+                    detalleConfirmar="Dejará de verse en la vitrina."
+                    className="space-y-1 [&_button]:w-full md:[&_button]:h-7 md:[&_button]:text-xs"
                   >
                     {null}
                   </Formulario>
@@ -81,8 +84,8 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
               ))}
             </div>
           )}
-          <Formulario action={subirImagenes.bind(null, slug, producto.id)} boton="Subir fotos" variante="secondary">
-            <Input name="imagenes" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
+          <Formulario action={subirImagenes.bind(null, slug, producto.id)} boton="Subir fotos" enviando="Subiendo fotos…" variante="secondary">
+            <CampoFotos required />
           </Formulario>
         </CardContent>
       </Card>
@@ -102,6 +105,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
                   </p>
                   <p className="text-muted-foreground text-xs">
                     {formatoMoneda(v.precio, moneda)}
+                    {v.precioOferta ? ` · Oferta ${formatoMoneda(v.precioOferta, moneda)}` : ""}
                     {v.sku ? ` · SKU ${v.sku}` : ""}
                   </p>
                 </div>
@@ -113,23 +117,29 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
                 </div>
               </div>
               <FormularioMovimiento action={registrarMovimiento.bind(null, slug, v.id)} />
-              <details>
-                <summary className="text-muted-foreground cursor-pointer text-sm">Editar variante</summary>
+              <details className="group">
+                <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1 rounded-md text-sm outline-none select-none focus-visible:ring-[3px]">
+                  <ChevronDown className="size-4 transition-transform group-open:rotate-180" /> Editar variante
+                </summary>
                 <div className="pt-3">
                   <Formulario action={guardarVariante.bind(null, slug, producto.id, v.id)}>
                     <CamposVariante valores={{ ...v, nombre: v.nombre }} />
                     <input type="hidden" name="activa" value="off" />
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" name="activa" defaultChecked={v.activa} className="size-4" />
-                      Variante activa (se vende)
-                    </label>
+                    <Interruptor name="activa" defaultChecked={v.activa} descripcion="Si la apagas, no se muestra ni se vende.">
+                      Variante activa
+                    </Interruptor>
                   </Formulario>
                 </div>
               </details>
             </div>
           ))}
-          <details className="rounded-lg border border-dashed p-4">
-            <summary className="cursor-pointer text-sm font-medium">+ Agregar variante</summary>
+          <details className="group rounded-lg border border-dashed p-4">
+            <summary className="focus-visible:ring-ring/50 flex cursor-pointer items-center justify-between gap-2 rounded-md text-sm font-medium outline-none select-none focus-visible:ring-[3px]">
+              <span className="inline-flex items-center gap-1.5">
+                <Plus className="size-4" /> Agregar variante
+              </span>
+              <ChevronDown className="text-muted-foreground size-4 transition-transform group-open:rotate-180" />
+            </summary>
             <div className="pt-3">
               <Formulario action={guardarVariante.bind(null, slug, producto.id, null)} boton="Agregar variante">
                 <CamposVariante />
@@ -149,8 +159,10 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
             <Formulario
               action={eliminarProducto.bind(null, slug, producto.id)}
               boton="Eliminar producto"
+              enviando="Eliminando…"
               variante="destructive"
-              confirmar="¿Eliminar este producto? No se puede deshacer."
+              confirmar="¿Eliminar este producto?"
+              detalleConfirmar="Se borran sus variantes, fotos y movimientos. No se puede deshacer."
             >
               {null}
             </Formulario>

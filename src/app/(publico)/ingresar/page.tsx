@@ -15,6 +15,11 @@ export default function Ingresar() {
         </CardHeader>
         <CardContent className="space-y-4">
           <FormularioAuth modo="ingresar" />
+          <p className="text-center text-sm">
+            <Link href="/olvide-contrasena" className="text-muted-foreground hover:text-foreground underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
           <p className="text-muted-foreground text-center text-sm">
             ¿No tienes cuenta?{" "}
             <Link href="/registro" className="text-foreground underline">

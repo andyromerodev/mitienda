@@ -8,7 +8,7 @@ export async function MenuUsuario() {
   return (
     <div className="flex items-center gap-3 text-sm">
       {sesion.user.esAdmin && (
-        <Link href="/admin/pagos" className="text-muted-foreground hover:text-foreground">
+        <Link href="/admin/pagos" className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center px-1">
           Admin
         </Link>
       )}

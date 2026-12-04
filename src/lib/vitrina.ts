@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTiendaPorSlug, suscripcionVigente } from "@/lib/acceso";
 import { slugDesdeHost } from "@/lib/dominio";
+import { conTienda } from "@/db";
+import { listarCategorias } from "@/lib/consultas";
 
 /** Ruta base de los enlaces: "" en el subdominio, "/tienda/<slug>" en el dominio raíz. */
 export async function baseVitrina(slug: string): Promise<string> {
@@ -18,6 +20,7 @@ export const tiendaPublica = cache(async (slug: string) => {
   return { tienda, disponible: suscripcionVigente(tienda) };
 });
 
-export function enlaceWhatsapp(numero: string, texto: string) {
-  return `https://wa.me/${numero.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
-}
+/** Categorías de la vitrina; cacheada por request (la usan el layout y el catálogo). */
+export const categoriasVitrina = cache((tiendaId: string) => conTienda(tiendaId, listarCategorias));
+
+export { enlaceWhatsapp } from "@/lib/whatsapp";

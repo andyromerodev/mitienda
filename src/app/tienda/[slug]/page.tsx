@@ -1,10 +1,27 @@
+import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { ImageOff } from "lucide-react";
 import { conTienda } from "@/db";
-import { listarCategorias, listarProductos } from "@/lib/consultas";
-import { baseVitrina, tiendaPublica } from "@/lib/vitrina";
+import { listarProductos } from "@/lib/consultas";
+import { baseVitrina, categoriasVitrina, tiendaPublica } from "@/lib/vitrina";
 import { cn, formatoMoneda } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { urlTienda } from "@/lib/dominio";
+import { JsonLd, datosTienda } from "@/lib/seo";
+
+/** Búsquedas fuera del índice; cada categoría es su propia página para Google. */
+export async function generateMetadata({ params, searchParams }: PageProps<"/tienda/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const { q, c } = (await searchParams) as { q?: string; c?: string };
+  const url = urlTienda(slug);
+  if (q) return { robots: { index: false, follow: true }, alternates: { canonical: url } };
+  if (!c) return {};
+  const { tienda, disponible } = await tiendaPublica(slug);
+  const categoria = disponible ? (await categoriasVitrina(tienda.id)).find((cat) => cat.slug === c) : undefined;
+  if (!categoria) return { robots: { index: false, follow: true }, alternates: { canonical: url } };
+  return { title: categoria.nombre, alternates: { canonical: `${url}/?c=${encodeURIComponent(c)}` } };
+}
 
 export default async function Catalogo({ params, searchParams }: PageProps<"/tienda/[slug]">) {
   const { slug } = await params;
@@ -13,19 +30,32 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
   if (!disponible) return null;
   const base = await baseVitrina(slug);
 
-  const [productos, categorias] = await conTienda(tienda.id, (tx) =>
-    Promise.all([listarProductos(tx, { q, soloPublicados: true, categoriaSlug: c, limite: 120 }), listarCategorias(tx)]),
-  );
+  const [productos, categorias] = await Promise.all([
+    conTienda(tienda.id, (tx) => listarProductos(tx, { q, soloPublicados: true, categoriaSlug: c, limite: 120 })),
+    categoriasVitrina(tienda.id),
+  ]);
 
   return (
     <div className="space-y-6">
+      <JsonLd datos={datosTienda(tienda)} />
       {tienda.descripcion && <p className="text-muted-foreground max-w-2xl">{tienda.descripcion}</p>}
-      <form className="max-w-md">
+      <Form action={`${base}/`} className="max-w-md" role="search">
         {c && <input type="hidden" name="c" value={c} />}
-        <Input name="q" defaultValue={q} placeholder="Buscar productos, marcas, modelos…" />
-      </form>
+        <Input
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          aria-label="Buscar productos"
+          defaultValue={q}
+          placeholder="Buscar productos, marcas, modelos…"
+        />
+      </Form>
       {categorias.length > 0 && (
-        <nav className="flex flex-wrap gap-2">
+        // En móvil, una fila que se desliza de lado (sin agrandar la página); desde md, en varias líneas.
+        <nav
+          aria-label="Categorías"
+          className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+        >
           <Chip href={`${base}/`} activo={!c}>
             Todo
           </Chip>
@@ -55,10 +85,17 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
               <div>
                 <p className="line-clamp-2 text-sm font-medium">{p.nombre}</p>
                 {p.marca && <p className="text-muted-foreground text-xs">{p.marca}</p>}
-                <p className="text-sm font-semibold">
-                  {p.precioMin == null ? "" : p.precioMin !== p.precioMax ? "desde " : ""}
-                  {p.precioMin != null && formatoMoneda(p.precioMin, tienda.moneda)}
-                </p>
+                {p.oferta != null ? (
+                  <p className="text-sm">
+                    <span className="font-semibold text-red-600">{formatoMoneda(p.oferta, tienda.moneda)}</span>{" "}
+                    <span className="text-muted-foreground text-xs line-through">{formatoMoneda(p.precioMin, tienda.moneda)}</span>
+                  </p>
+                ) : (
+                  <p className="text-sm font-semibold">
+                    {p.precioMin == null ? "" : p.precioMin !== p.precioMax ? "desde " : ""}
+                    {p.precioMin != null && formatoMoneda(p.precioMin, tienda.moneda)}
+                  </p>
+                )}
                 {p.stock <= 0 && <p className="text-destructive text-xs">Agotado</p>}
               </div>
             </Link>
@@ -73,7 +110,11 @@ function Chip({ href, activo, children }: { href: string; activo: boolean; child
   return (
     <Link
       href={href}
-      className={cn("rounded-full border px-3 py-1 text-sm", activo ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+      aria-current={activo ? "page" : undefined}
+      className={cn(
+        "inline-flex min-h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm whitespace-nowrap md:min-h-9 md:px-3",
+        activo ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+      )}
     >
       {children}
     </Link>

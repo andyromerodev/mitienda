@@ -37,4 +37,19 @@ export async function conTienda<T>(tiendaId: string, fn: (tx: Tx) => Promise<T>)
   });
 }
 
+/**
+ * Lecturas públicas que cruzan tiendas (Clasificados, Ofertas). Corre con el
+ * rol app_publico: solo SELECT y RLS deja ver únicamente tiendas en el
+ * directorio con plan vigente y productos publicados (ver 0002_directorio_ofertas.sql).
+ */
+export async function conPublico<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db().transaction(
+    async (tx) => {
+      await tx.execute(sql`set local role app_publico`);
+      return fn(tx);
+    },
+    { accessMode: "read only" },
+  );
+}
+
 export { schema };

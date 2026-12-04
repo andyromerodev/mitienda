@@ -1,6 +1,8 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
+import { CampoCategoria } from "@/components/campo-categoria";
+import { Interruptor } from "@/components/ui/interruptor";
 import { RUBROS, type Rubro, atributosATexto } from "@/lib/utils";
 
 type Props = {
@@ -13,8 +15,16 @@ type Props = {
     categoria?: string | null;
     atributos?: Record<string, string>;
     publicado?: boolean;
+    promo?: string | null;
+    ofertaHasta?: Date | null;
   };
 };
+
+/** Fecha en formato yyyy-mm-dd (hora de Lima) para <input type="date">. */
+function fechaInput(fecha?: Date | null): string {
+  if (!fecha) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(fecha);
+}
 
 export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
   const ejemplo = RUBROS[(rubro as Rubro) in RUBROS ? (rubro as Rubro) : "otro"].atributos;
@@ -28,12 +38,7 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
           <Input id="marca" name="marca" defaultValue={valores.marca ?? ""} />
         </Campo>
         <Campo label="Categoría" htmlFor="categoria" ayuda="Escribe una nueva o elige una existente.">
-          <Input id="categoria" name="categoria" list="lista-categorias" defaultValue={valores.categoria ?? ""} />
-          <datalist id="lista-categorias">
-            {categorias.map((c) => (
-              <option key={c.id} value={c.nombre} />
-            ))}
-          </datalist>
+          <CampoCategoria id="categoria" name="categoria" categorias={categorias.map((c) => c.nombre)} defaultValue={valores.categoria ?? ""} />
         </Campo>
       </div>
       <Campo label="Descripción" htmlFor="descripcion">
@@ -46,13 +51,28 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
           rows={3}
           placeholder={ejemplo}
           defaultValue={atributosATexto(valores.atributos)}
-          className="font-mono text-xs"
+          className="font-mono text-base md:text-xs"
         />
       </Campo>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="publicado" defaultChecked={valores.publicado ?? true} className="size-4" />
+      <details className="group rounded-lg border p-3" open={!!(valores.promo || valores.ofertaHasta)}>
+        <summary className="cursor-pointer text-sm font-medium select-none">Oferta o promoción (opcional)</summary>
+        <div className="space-y-4 pt-3">
+          <p className="text-muted-foreground text-xs">
+            Pon un precio de oferta en la variante para aparecer en la sección Ofertas de MiTienda con el precio tachado.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo label="Etiqueta" htmlFor="promo" ayuda="Ej. 2x1, Liquidación, Black Friday">
+              <Input id="promo" name="promo" maxLength={30} defaultValue={valores.promo ?? ""} />
+            </Campo>
+            <Campo label="Oferta válida hasta" htmlFor="ofertaHasta" ayuda="Vacío = hasta que quites el precio de oferta.">
+              <Input id="ofertaHasta" name="ofertaHasta" type="date" defaultValue={fechaInput(valores.ofertaHasta)} />
+            </Campo>
+          </div>
+        </div>
+      </details>
+      <Interruptor name="publicado" defaultChecked={valores.publicado ?? true} descripcion="Apágalo para ocultarlo mientras lo preparas.">
         Mostrar en la vitrina
-      </label>
+      </Interruptor>
     </>
   );
 }
@@ -67,6 +87,7 @@ export function CamposVariante({
     sku?: string | null;
     codigoBarras?: string | null;
     precio?: string;
+    precioOferta?: string | null;
     costo?: string | null;
     stockMinimo?: number;
     atributos?: Record<string, string>;
@@ -80,27 +101,32 @@ export function CamposVariante({
             <Input name="nombreVariante" defaultValue={valores.nombre ?? ""} placeholder="Única" />
           </Campo>
           <Campo label="Atributos de la variante" ayuda="talla: M">
-            <Textarea name="atributosVariante" rows={1} defaultValue={atributosATexto(valores.atributos)} className="font-mono text-xs" />
+            <Textarea name="atributosVariante" rows={1} defaultValue={atributosATexto(valores.atributos)} className="font-mono text-base md:text-xs" />
           </Campo>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Campo label="Precio de venta">
-          <Input name="precio" type="number" step="0.01" min="0" required defaultValue={valores.precio} />
+          <Input name="precio" type="number" inputMode="decimal" step="0.01" min="0" required defaultValue={valores.precio} />
+        </Campo>
+        <Campo label="Precio de oferta" ayuda="Opcional. Menor al precio de venta.">
+          <Input name="precioOferta" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={valores.precioOferta ?? ""} />
         </Campo>
         <Campo label="Costo">
-          <Input name="costo" type="number" step="0.01" min="0" defaultValue={valores.costo ?? ""} />
+          <Input name="costo" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={valores.costo ?? ""} />
         </Campo>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
         <Campo label="SKU / código">
           <Input name="sku" defaultValue={valores.sku ?? ""} />
         </Campo>
         <Campo label="Stock mínimo" ayuda="Te avisamos al llegar aquí">
-          <Input name="stockMinimo" type="number" min="0" step="1" defaultValue={valores.stockMinimo ?? 0} />
+          <Input name="stockMinimo" type="number" inputMode="numeric" min="0" step="1" defaultValue={valores.stockMinimo ?? 0} />
+        </Campo>
+        <Campo label="Código de barras">
+          <Input name="codigoBarras" defaultValue={valores.codigoBarras ?? ""} inputMode="numeric" />
         </Campo>
       </div>
-      <Campo label="Código de barras">
-        <Input name="codigoBarras" defaultValue={valores.codigoBarras ?? ""} inputMode="numeric" />
-      </Campo>
     </>
   );
 }

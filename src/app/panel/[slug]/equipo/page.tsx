@@ -4,7 +4,7 @@ import { requireMiembro } from "@/lib/acceso";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/select";
+import { Selector } from "@/components/ui/selector";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
 import { agregarEmpleado, quitarMiembro } from "../acciones";
@@ -46,7 +46,8 @@ export default async function Equipo({ params }: PageProps<"/panel/[slug]/equipo
                       boton="Quitar"
                       variante="ghost"
                       confirmar={`¿Quitar a ${m.nombre} de la tienda?`}
-                      className="space-y-0 [&_button]:h-8"
+                      detalleConfirmar="Dejará de ver el panel de esta tienda. Puedes volver a agregarla cuando quieras."
+                      className="space-y-0 md:[&_button]:h-8"
                     >
                       {null}
                     </Formulario>
@@ -69,10 +70,15 @@ export default async function Equipo({ params }: PageProps<"/panel/[slug]/equipo
                 <Input id="email" name="email" type="email" required />
               </Campo>
               <Campo label="Rol" htmlFor="rol">
-                <NativeSelect id="rol" name="rol" defaultValue="empleado">
-                  <option value="empleado">Empleado</option>
-                  <option value="dueno">Dueño</option>
-                </NativeSelect>
+                <Selector
+                  id="rol"
+                  name="rol"
+                  defaultValue="empleado"
+                  opciones={[
+                    { valor: "empleado", etiqueta: "Empleado", descripcion: "Vende y registra stock" },
+                    { valor: "dueno", etiqueta: "Dueño", descripcion: "Acceso total, incluye pagos y equipo" },
+                  ]}
+                />
               </Campo>
             </div>
           </Formulario>

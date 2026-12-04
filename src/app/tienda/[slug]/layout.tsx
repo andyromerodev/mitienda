@@ -1,12 +1,34 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { baseVitrina, enlaceWhatsapp, tiendaPublica } from "@/lib/vitrina";
+import { baseVitrina, categoriasVitrina, enlaceWhatsapp, tiendaPublica } from "@/lib/vitrina";
+import { BarraVitrina } from "@/components/barra-vitrina";
+import { urlTienda } from "@/lib/dominio";
+import { IMAGEN_COMPARTIR, fotoPortada, resumen } from "@/lib/seo";
+import { ProveedorCarrito } from "@/components/carrito/contexto";
+import { BotonCarritoCabecera } from "@/components/carrito/boton-carrito";
+import { HojaCarrito } from "@/components/carrito/hoja-carrito";
+import { AnaliticaVitrina } from "@/components/analitica-vitrina";
 
 export async function generateMetadata({ params }: LayoutProps<"/tienda/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const { tienda } = await tiendaPublica(slug);
-  return { title: { default: tienda.nombre, template: `%s · ${tienda.nombre}` }, description: tienda.descripcion ?? undefined };
+  const { tienda, disponible } = await tiendaPublica(slug);
+  const url = urlTienda(slug);
+  const descripcion =
+    resumen(tienda.descripcion) ??
+    `Mira el catálogo de ${tienda.nombre}${tienda.direccion ? ` en ${tienda.direccion}` : ""}: precios, stock y pedidos por WhatsApp.`;
+  // Vista previa en WhatsApp/Facebook: logo, si no la foto de un producto, si no la imagen de MiTienda.
+  const foto = tienda.logoUrl ?? (disponible ? await fotoPortada(tienda.id) : null);
+  const imagen = foto ? { url: foto, alt: tienda.nombre } : IMAGEN_COMPARTIR;
+  return {
+    title: { default: tienda.nombre, template: `%s · ${tienda.nombre}` },
+    description: descripcion,
+    alternates: { canonical: url },
+    robots: disponible ? undefined : { index: false, follow: false },
+    openGraph: { type: "website", url, siteName: tienda.nombre, locale: "es_PE", title: tienda.nombre, description: descripcion, images: [imagen] },
+    twitter: { card: "summary_large_image", title: tienda.nombre, description: descripcion, images: [imagen.url] },
+  };
 }
 
 export default async function VitrinaLayout({ children, params }: LayoutProps<"/tienda/[slug]">) {
@@ -23,27 +45,34 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
     );
   }
 
-  return (
+  const categorias = await categoriasVitrina(tienda.id);
+  const whatsapp = tienda.whatsapp ? enlaceWhatsapp(tienda.whatsapp, `Hola ${tienda.nombre}, tengo una consulta.`) : null;
+
+  const contenido = (
     <div className="flex flex-1 flex-col">
-      <header className="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link href={base || "/"} className="flex items-center gap-2 font-semibold">
+      <header className="bg-background/80 sticky top-0 z-10 border-b pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+          <Link href={base || "/"} className="flex min-h-11 min-w-0 items-center gap-2 font-semibold">
             {tienda.logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={tienda.logoUrl} alt="" className="size-8 rounded-full object-cover" />
+              <img src={tienda.logoUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
             )}
-            {tienda.nombre}
+            <span className="truncate">{tienda.nombre}</span>
           </Link>
-          {tienda.whatsapp && (
-            <a
-              href={enlaceWhatsapp(tienda.whatsapp, `Hola ${tienda.nombre}, tengo una consulta.`)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full bg-green-600 px-3 py-1.5 text-sm font-medium text-white"
-            >
-              <MessageCircle className="size-4" /> WhatsApp
-            </a>
-          )}
+          {/* En móvil el WhatsApp y el pedido van en la barra inferior. */}
+          <div className="flex shrink-0 items-center gap-2">
+            {whatsapp && <BotonCarritoCabecera />}
+            {whatsapp && (
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden shrink-0 items-center gap-1 rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 md:inline-flex"
+              >
+                <MessageCircle className="size-4" aria-hidden /> WhatsApp
+              </a>
+            )}
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 p-4">{children}</main>
@@ -51,7 +80,20 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
         {tienda.direccion && <p>{tienda.direccion}</p>}
         <p>Tienda creada con MiTienda</p>
       </footer>
+      <AnaliticaVitrina tiendaId={tienda.id} />
+      <Suspense>
+        <BarraVitrina base={base} categorias={categorias.map(({ slug, nombre }) => ({ slug, nombre }))} whatsapp={whatsapp} />
+      </Suspense>
     </div>
+  );
+
+  // El pedido por WhatsApp solo existe si la tienda tiene número (y está disponible, ver arriba).
+  if (!tienda.whatsapp) return contenido;
+  return (
+    <ProveedorCarrito slug={tienda.slug} moneda={tienda.moneda}>
+      {contenido}
+      <HojaCarrito whatsapp={tienda.whatsapp} />
+    </ProveedorCarrito>
   );
 }
 

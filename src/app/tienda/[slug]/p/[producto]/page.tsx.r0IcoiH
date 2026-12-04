@@ -1,0 +1,24 @@
+--- src/app/tienda/[slug]/p/[producto]/page.tsx
++++ src/app/tienda/[slug]/p/[producto]/page.tsx
+@@ -30,11 +31,19 @@ export async function generateMetadata({ params }: PageProps<"/tienda/[slug]/p/[
+ 
+ export default async function DetalleProducto({ params }: PageProps<"/tienda/[slug]/p/[producto]">) {
+   const { slug, producto: productoSlug } = await params;
+-  const { tienda, producto } = await cargar(slug, productoSlug);
++  const { tienda, producto, ofertaVigente } = await cargar(slug, productoSlug);
+   const base = await baseVitrina(slug);
+   const variantes = producto.variantes
+     .filter((v) => v.activa)
+-    .map((v) => ({ id: v.id, nombre: v.nombre, precio: v.precio, stock: v.stock, atributos: v.atributos, sku: v.sku }));
++    .map((v) => ({
++      id: v.id,
++      nombre: v.nombre,
++      precio: v.precio,
++      precioOferta: ofertaVigente && v.precioOferta != null && Number(v.precioOferta) < Number(v.precio) ? v.precioOferta : null,
++      stock: v.stock,
++      atributos: v.atributos,
++      sku: v.sku,
++    }));
+ 
+   return (
+     <div className="space-y-6">

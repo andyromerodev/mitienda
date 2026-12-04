@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { schema, type Tx } from "@/db";
+import { conTienda, schema, type Tx } from "@/db";
 
 const { productos, variantes, stockVariantes, imagenesProducto, categorias } = schema;
 
@@ -34,6 +34,8 @@ export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublic
       categoria: categorias.nombre,
       precioMin: sql<string | null>`min(${variantes.precio}) filter (where ${variantes.activa})`,
       precioMax: sql<string | null>`max(${variantes.precio}) filter (where ${variantes.activa})`,
+      /** Precio de oferta vigente más bajo (null si no hay oferta). */
+      oferta: sql<string | null>`case when ${productos.ofertaHasta} is null or ${productos.ofertaHasta} > now() then min(${variantes.precioOferta}) filter (where ${variantes.activa} and ${variantes.precioOferta} < ${variantes.precio}) end`,
       stock: sql<number>`coalesce(sum(${stockVariantes.stock}) filter (where ${variantes.activa}), 0)::int`,
       numVariantes: sql<number>`count(${variantes.id})::int`,
       imagen: sql<string | null>`(select ${imagenesProducto.url} from ${imagenesProducto} where ${imagenesProducto.productoId} = ${productos.id} order by ${imagenesProducto.orden} limit 1)`,
@@ -72,4 +74,19 @@ export async function obtenerProducto(tx: Tx, where: { id?: string; slug?: strin
 
 export async function listarCategorias(tx: Tx) {
   return tx.select().from(categorias).orderBy(asc(categorias.orden), asc(categorias.nombre));
+}
+
+/** Pedidos de WhatsApp sin confirmar (contador de la navegación del panel). */
+export async function contarPedidosPendientes(tiendaId: string): Promise<number> {
+  try {
+    return await conTienda(tiendaId, async (tx) => {
+      const [{ n }] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.ventas)
+        .where(and(eq(schema.ventas.canal, "whatsapp"), eq(schema.ventas.estado, "pendiente")));
+      return n;
+    });
+  } catch {
+    return 0; // el contador nunca debe tumbar el panel
+  }
 }
