@@ -1,0 +1,196 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Base de datos MiTienda</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE trabajo: referencia técnica para entender la app
+   IDEA plano de ingeniería: tablas como fichas, relaciones como cables que se encienden al tocar una tabla
+   PICTURE el diagrama de tablas y relaciones, grande, justo bajo el título
+   COLOUR blanco, negro, vermilion #ff4a1c como acento; noche #120d0b
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT título arriba, diagrama a todo el ancho en 4 zonas; en móvil las zonas se apilan y se listan las relaciones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141010,#f4ece8);--mute:light-dark(#6a5f5b,#a89b95);--acc:light-dark(#ff4a1c,#ff6a42);--card:light-dark(#fff,#1b1412);--zone:light-dark(#fff1ec,#241713);--line:light-dark(#d9cdc8,#44332d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Sofia Sans Condensed','Arial Narrow',sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:auto}
+.top{background:var(--acc);color:#141010;padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px));margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.top h1{font-size:clamp(38px,6vw,64px);max-width:16ch}
+.top p{max-width:62ch;margin:14px 0 0;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px 24px;margin-top:24px;max-width:760px}
+.stats b{display:block;font:800 40px/1 'Sofia Sans Condensed',sans-serif}
+.stats span{font-size:14px}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:70ch}
+#map{position:relative}
+#cables{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:56px;position:relative}
+.zone{background:var(--zone);padding:14px;display:flex;flex-direction:column;gap:14px;align-self:start;width:100%}
+.zone>h3{font-size:22px}
+.zone>small{color:var(--mute);margin-top:-10px;font-size:14px}
+.t{background:var(--card);border:1.5px solid var(--line);padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block}
+.t:hover,.t:focus-visible{border-color:var(--ink);outline:none}
+.t.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.t.dim{opacity:.4}
+.t header{padding:7px 10px;border-bottom:1.5px solid var(--line);font:800 18px/1.1 'Sofia Sans Condensed',sans-serif;display:flex;justify-content:space-between;gap:8px}
+.t header em{font:400 12px 'Instrument Sans',sans-serif;color:var(--mute);font-style:normal;align-self:center}
+.t ul{list-style:none;margin:0;padding:6px 10px 8px;font-size:13.5px;line-height:1.5}
+.t li{display:flex;gap:8px;justify-content:space-between}
+.t li i{font-style:normal;color:var(--mute);font-size:12.5px;text-align:right}
+.k{display:inline-block;min-width:22px;font-weight:600;font-size:11px;color:var(--acc)}
+.panel{margin-top:24px;border-top:3px solid var(--acc);padding-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 40px}
+.panel h3{font-size:30px;grid-column:1/-1}
+.panel p{margin:0 0 8px}
+.panel .rel{font-size:14px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin-top:12px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px;counter-reset:p;list-style:none;padding:0;margin:0}
+.flow li{border-top:3px solid var(--ink);padding-top:12px}
+.flow h3{font-size:24px;margin-bottom:6px}
+.flow p{margin:0 0 8px}
+code{font:13.5px ui-monospace,Menlo,monospace;background:var(--zone);padding:1px 5px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags span{font-size:13px;border:1.5px solid var(--line);padding:1px 8px}
+.lim{background:var(--ink);color:var(--bg)}
+.lim h2{color:var(--bg)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:16px}
+.cmp>div{border:1.5px solid color-mix(in srgb,var(--bg) 40%,transparent);padding:16px}
+.cmp h3{font-size:26px;color:var(--acc)}
+.cmp dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
+.cmp dt{opacity:.75}.cmp dd{margin:0;font-weight:600;text-align:right}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--line);vertical-align:top}
+th{font:800 17px 'Sofia Sans Condensed',sans-serif}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1000px){.zones{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}#cables{display:none}}
+@media(max-width:600px){.zones{grid-template-columns:minmax(0,1fr)}.panel{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head><body>
+
+<section class="band top"><div class="in">
+<h1>Así guarda MiTienda sus datos</h1>
+<p>Una sola base Postgres en Neon que sirve a todas las tiendas a la vez. Cada tienda solo ve sus propias filas. Toca una tabla para ver qué guarda, con quién se relaciona y en qué momento de la app se usa.</p>
+<div class="stats"><div><b>15</b><span>tablas y una vista</span></div><div><b>6</b><span>enums de estados</span></div><div><b>1 → N</b><span>tienda con todo lo suyo</span></div><div><b>RLS</b><span>aislamiento por tienda</span></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Mapa de tablas</h2>
+<p class="sub">Cuatro zonas: quién eres, cómo se organiza la plataforma, qué vendes y qué se mueve. Los cables se encienden al elegir una tabla. <b>PK</b> llave primaria, <b>FK</b> apunta a otra tabla.</p>
+<div id="map"><svg id="cables"></svg><div class="zones" id="zones"></div></div>
+<div class="panel" id="panel"></div>
+<p class="hint">Todas las tablas de una tienda (miembros, pagos, catálogo, inventario y ventas) llevan además <code>tienda_id</code> → <code>tiendas.id</code> con borrado en cascada y política RLS. No se dibuja cada cable para no saturar el mapa.</p>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="in">
+<h2>Un uso típico, paso a paso</h2>
+<p class="sub">De la primera visita a la primera venta, y qué tabla cambia en cada paso.</p>
+<ol class="flow" id="flow"></ol>
+</div></section>
+
+<section class="band lim"><div class="in">
+<h2>Prueba gratis frente a plan pagado</h2>
+<p class="sub" style="color:inherit;opacity:.8">La prueba manda sobre el plan. Los números viven en <code style="background:transparent;color:inherit">src/lib/limites.ts</code> y los planes en la tabla <code style="background:transparent;color:inherit">planes</code>.</p>
+<div class="cmp">
+<div><h3>Prueba (estado «prueba»)</h3><dl><dt>Duración</dt><dd>7 días</dd><dt>Productos</dt><dd>20</dd><dt>Variantes por producto</dt><dd>5</dd><dt>Fotos por producto</dt><dd>3</dd><dt>Tiendas en prueba por cuenta</dt><dd>1</dd></dl></div>
+<div><h3>Plan pagado (estado «activa»)</h3><dl><dt>Básico · S/ 29</dt><dd>100 productos, 1 empleado</dd><dt>Pro · S/ 59</dt><dd>1000 productos, 5 empleados</dd><dt>Ilimitado · S/ 99</dt><dd>sin tope</dd><dt>Variantes por producto</dt><dd>50</dd><dt>Fotos por producto</dt><dd>8</dd></dl></div>
+</div>
+<p style="margin:16px 0 0;opacity:.85;max-width:75ch">Al vencer la fecha <code style="background:transparent;color:inherit">tiendas.plan_vence_en</code> se bloquean las altas (leer y borrar sigue permitido) y la vitrina muestra «no disponible». Freno extra de plataforma: 20 tiendas nuevas por día.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Qué puede hacer cada rol</h2>
+<div class="scroll"><table><thead><tr><th>Acción</th><th>Dueño</th><th>Empleado</th><th>Admin plataforma</th></tr></thead><tbody>
+<tr><td>Ver y editar productos, subir fotos</td><td>Sí</td><td>Sí</td><td>—</td></tr>
+<tr><td>Registrar movimientos de stock</td><td>Sí</td><td>Sí</td><td>—</td></tr>
+<tr><td>Borrar productos</td><td>Sí</td><td>No</td><td>—</td></tr>
+<tr><td>Equipo, suscripción y ajustes de la tienda</td><td>Sí</td><td>No</td><td>—</td></tr>
+<tr><td>Aprobar o rechazar pagos Yape, suspender tiendas</td><td>No</td><td>No</td><td>Sí (<code>user.es_admin</code>)</td></tr>
+</tbody></table></div>
+<p class="foot" style="margin-top:16px">Fuente: <code>src/db/schema.ts</code>, <code>drizzle/0000_inicial.sql</code>, <code>drizzle/0001_rls.sql</code> y <code>src/lib/limites.ts</code> de la rama <code>base-multitienda</code>. Las ventas (caja) ya tienen tablas pero aún no tienen pantalla; hoy el pedido de la vitrina sale por WhatsApp.</p>
+</div></section>
+
+<script>{
+const T=[
+{id:'user',z:0,n:'user',nota:'Better Auth',cols:[['PK','id','text'],['','name · email','único'],['','email_verified','bool'],['','es_admin','admin plataforma']],
+ que:'Cada persona con cuenta. Better Auth la crea al registrarse. La columna es_admin la agrega MiTienda: quien la tiene puede aprobar pagos y suspender tiendas.',
+ uso:'Registro e inicio de sesión. Es el punto de partida de todo lo demás.'},
+{id:'session',z:0,n:'session',nota:'Better Auth',cols:[['PK','id','text'],['FK','user_id','→ user'],['','token','único'],['','expires_at · ip · user_agent','']],
+ que:'Una fila por sesión abierta (30 días). Guarda el token de la cookie, el navegador y la IP.',uso:'Cada vez que entras al panel, la app busca aquí tu sesión.'},
+{id:'account',z:0,n:'account',nota:'Better Auth',cols:[['PK','id','text'],['FK','user_id','→ user'],['','provider_id','«credential»'],['','password','hash']],
+ que:'Cómo inicia sesión cada usuario. Con correo y contraseña, aquí queda el hash de la clave (nunca la clave). Permitiría agregar Google u otros más adelante.',uso:'Se consulta al ingresar con correo y contraseña.'},
+{id:'verification',z:0,n:'verification',nota:'Better Auth',cols:[['PK','id','text'],['','identifier · value',''],['','expires_at','']],
+ que:'Códigos temporales de Better Auth (verificar correo, recuperar clave). No se relaciona con otras tablas.',uso:'Solo en flujos de verificación.'},
+{id:'planes',z:1,n:'planes',cols:[['PK','id','«basico», «pro»…'],['','nombre · precio_mensual',''],['','max_productos','null = sin tope'],['','max_empleados','']],
+ que:'El catálogo de planes de pago: Básico S/ 29, Pro S/ 59 e Ilimitado S/ 99. Se editan con SQL; no hay pantalla.',uso:'La tienda se asocia a un plan; el límite de productos y empleados sale de aquí.'},
+{id:'tiendas',z:1,n:'tiendas',cols:[['PK','id','uuid'],['','slug','único: mitienda.com/<slug>'],['','nombre · rubro · whatsapp',''],['','estado','prueba · activa · vencida · suspendida'],['FK','plan_id','→ planes'],['','plan_vence_en','fecha límite']],
+ que:'El negocio. Su slug es su subdominio y su vitrina pública. estado y plan_vence_en deciden si puede seguir agregando o si la vitrina se ve.',uso:'Se crea al registrar tu negocio (7 días de prueba, plan Básico). Todo lo demás cuelga de ella.'},
+{id:'miembros',z:1,n:'miembros',cols:[['PK','tienda_id','→ tiendas'],['PK','usuario_id','→ user'],['','rol','dueno · empleado']],
+ que:'Une personas con tiendas y dice qué rol tiene cada una. Una persona puede estar en varias tiendas y una tienda tener varias personas.',uso:'Al crear tienda quedas como dueño. En Equipo, el dueño agrega empleados por su correo (deben tener cuenta).'},
+{id:'pagos',z:1,n:'pagos_suscripcion',cols:[['PK','id','uuid'],['FK','tienda_id · plan_id','→ tiendas, planes'],['','meses · monto',''],['','numero_operacion','Yape'],['','comprobante_clave','captura en bucket privado'],['','estado','pendiente · aprobado · rechazado'],['FK','enviado_por · revisado_por','→ user']],
+ que:'Cada intento de pago por Yape. Guarda la captura (en el bucket privado «comprobantes»), quién la envió y qué administrador la revisó.',uso:'El dueño sube su pago en Suscripción; un admin lo aprueba en /admin/pagos y la tienda pasa a «activa».'},
+{id:'categorias',z:2,n:'categorias',cols:[['PK','id','uuid'],['FK','tienda_id','→ tiendas'],['','padre_id','categoría padre'],['','nombre · slug','']],
+ que:'Categorías propias de cada tienda, con jerarquía opcional (padre_id apunta a otra categoría).',uso:'Ordenan el catálogo de la vitrina.'},
+{id:'productos',z:2,n:'productos',cols:[['PK','id','uuid'],['FK','tienda_id','→ tiendas'],['FK','categoria_id','→ categorias'],['','nombre · slug · marca',''],['','atributos','JSON libre'],['','publicado','visible en vitrina']],
+ que:'Lo que vendes. Los atributos en JSON dejan guardar cosas distintas según el rubro: «compatible con Honda CG 125» en repuestos o «material» en ferretería. Se buscan con un índice GIN.',uso:'Panel → Productos. Cuenta contra el límite de 20 en prueba.'},
+{id:'variantes',z:2,n:'variantes',cols:[['PK','id','uuid'],['FK','producto_id','→ productos'],['','nombre','«Única», «M», «Rojo»'],['','sku · codigo_barras',''],['','precio · costo','S/'],['','stock_minimo','alerta'],['','atributos','JSON: talla, color']],
+ que:'Cada versión vendible de un producto, con su propio precio y SKU. Un producto simple tiene una sola variante «Única». El stock se cuelga de la variante, no del producto.',uso:'Se crea junto con el producto. Máximo 5 en prueba y 50 en plan pagado.'},
+{id:'imagenes',z:2,n:'imagenes_producto',cols:[['PK','id','uuid'],['FK','producto_id','→ productos'],['','clave','objeto en bucket'],['','url · orden','']],
+ que:'Fotos del producto. El archivo está en el bucket público «productos» de Neon Object Storage; aquí solo queda su clave y su URL.',uso:'Máximo 3 fotos en prueba y 8 en plan pagado.'},
+{id:'mov',z:3,n:'movimientos_inventario',cols:[['PK','id','uuid'],['FK','variante_id','→ variantes'],['','tipo','entrada · salida · ajuste · venta · devolucion'],['','cantidad','+ suma, − resta'],['','costo_unitario · nota',''],['FK','usuario_id','→ user'],['','venta_id','sin FK']],
+ que:'El libro del inventario. El stock nunca se edita: cada entrada, salida o ajuste es una fila nueva, con quién y cuándo. No se pueden borrar ni editar; un error se corrige con otro movimiento.',uso:'Al crear un producto con stock inicial queda un movimiento «entrada» con la nota «Stock inicial». Después, en Inventario.'},
+{id:'stock',z:3,n:'stock_variantes',nota:'vista',cols:[['','variante_id','→ variantes'],['','tienda_id',''],['','stock','suma de cantidad']],
+ que:'No es una tabla sino una vista: para cada variante suma sus movimientos. Es el stock actual que ves en el panel y en la vitrina.',uso:'Se calcula al consultar; siempre cuadra con el historial.'},
+{id:'ventas',z:3,n:'ventas',nota:'sin pantalla aún',cols:[['PK','id','uuid'],['','numero','único por tienda'],['','canal','mostrador · web · whatsapp'],['','estado','pendiente · pagada · anulada'],['','cliente_nombre · total',''],['FK','usuario_id','→ user']],
+ que:'Cabecera de cada venta. El esquema está listo para la futura pantalla de caja.',uso:'Todavía no se escribe desde la app; hoy el pedido de la vitrina se envía por WhatsApp.'},
+{id:'items',z:3,n:'venta_items',nota:'sin pantalla aún',cols:[['PK','id','uuid'],['FK','venta_id','→ ventas'],['FK','variante_id','→ variantes'],['','cantidad · precio_unitario','']],
+ que:'Las líneas de cada venta: qué variante, cuántas y a qué precio en ese momento.',uso:'Servirá para que cada venta genere movimientos de tipo «venta».'}
+];
+const Z=[['Cuentas','Better Auth: quién eres'],['Plataforma','Tiendas, equipo, planes y cobros'],['Catálogo','Lo que vendes'],['Inventario y ventas','Lo que se mueve']];
+const L=[['session','user'],['account','user'],['miembros','user'],['miembros','tiendas'],['tiendas','planes'],['pagos','tiendas'],['pagos','planes'],['pagos','user'],['productos','tiendas'],['productos','categorias'],['variantes','productos'],['imagenes','productos'],['mov','variantes'],['mov','user'],['stock','variantes'],['items','ventas'],['items','variantes'],['ventas','tiendas'],['ventas','user']];
+const FLOW=[
+['Registro','Escribes nombre, correo y clave (con captcha de Cloudflare).',['user','account','session'],'Se crea tu <b>user</b>, tu <b>account</b> con la clave cifrada y una <b>session</b> de 30 días.'],
+['Crear tu tienda','Eliges nombre, rubro y slug. Solo puedes tener una tienda en prueba a la vez.',['tiendas','miembros'],'Nace una <b>tienda</b> en estado «prueba», plan Básico, que vence en 7 días, y tú quedas como «dueno» en <b>miembros</b>.'],
+['Cargar productos','Subes nombre, precio, fotos y stock inicial. Máximo 20 productos durante la prueba.',['productos','variantes','imagenes','mov'],'Un <b>producto</b> con su <b>variante</b> «Única», hasta 3 fotos (<b>imagenes_producto</b>) y un movimiento «entrada» de stock inicial.'],
+['Controlar inventario','Registras entradas, salidas y conteos físicos.',['mov','stock'],'Cada operación es una fila nueva en <b>movimientos_inventario</b>; el stock actual lo da la vista <b>stock_variantes</b>.'],
+['Vitrina pública','Tus clientes entran a tu subdominio, ven el catálogo y piden por WhatsApp.',['tiendas','productos','variantes','stock'],'Se leen los <b>productos</b> publicados con su precio y stock mientras la <b>tienda</b> tenga suscripción vigente.'],
+['Suscribirte por Yape','Antes de que acaben los 7 días eliges plan, yapeas y subes la captura.',['pagos'],'Se crea un <b>pago</b> «pendiente» y la captura va al bucket privado «comprobantes».'],
+['Aprobación del admin','Un administrador revisa la captura en /admin/pagos.',['pagos','tiendas'],'Al aprobar, el pago pasa a «aprobado» y la <b>tienda</b> a «activa» con el plan elegido; la fecha se extiende N meses desde hoy o desde el vencimiento actual, lo que sea mayor. Si lo rechaza, queda una nota.'],
+['Aislamiento entre tiendas','Cada consulta de datos de una tienda corre con su <code>tienda_id</code> fijado.',[],'Postgres aplica <b>RLS</b>: aunque el código olvide filtrar, nunca aparecen filas de otra tienda. Además, una tienda no puede cambiar su propio estado, plan ni vencimiento.']
+];
+const zonas=document.getElementById('zones');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+zonas.innerHTML=Z.map((z,i)=>`<div class="zone"><h3>${z[0]}</h3><small>${z[1]}</small>${T.filter(t=>t.z===i).map(t=>`<button class="t" data-id="${t.id}" id="t-${t.id}"><header><span>${t.n}</span>${t.nota?`<em>${t.nota}</em>`:''}</header><ul>${t.cols.map(c=>`<li><span><span class="k">${c[0]}</span>${esc(c[1])}</span><i>${esc(c[2])}</i></li>`).join('')}</ul></button>`).join('')}</div>`).join('');
+const by=Object.fromEntries(T.map(t=>[t.id,t]));
+const svg=document.getElementById('cables');let sel='tiendas';
+function draw(){
+ const m=document.getElementById('map').getBoundingClientRect();
+ if(innerWidth<=1000){svg.innerHTML='';return}
+ const r=id=>{const b=document.getElementById('t-'+id).getBoundingClientRect();return{l:b.left-m.left,r:b.right-m.left,t:b.top-m.top,b:b.bottom-m.top,c:(b.top+b.bottom)/2-m.top,z:by[id].z}};
+ let out='';
+ L.forEach(([a,b],i)=>{
+  const A=r(a),B=r(b),on=sel===a||sel===b;
+  const off=on?0:0;let d;
+  const y1=A.c+((i%5)-2)*4,y2=B.c+((i%5)-2)*4;
+  if(A.z===B.z){const x=Math.max(A.r,B.r)+10+(i%4)*8;d=`M${A.r},${y1} C${x+14},${y1} ${x+14},${y2} ${B.r},${y2}`}
+  else if(A.z<B.z){d=`M${A.r},${y1} C${A.r+30},${y1} ${B.l-30},${y2} ${B.l},${y2}`}
+  else{d=`M${A.l},${y1} C${A.l-30},${y1} ${B.r+30},${y2} ${B.r},${y2}`}
+  out+=`<path d="${d}" fill="none" stroke="${on?'var(--acc)':'var(--line)'}" stroke-width="${on?2.5:1.2}" opacity="${sel&&!on?.5:1}"/>`;
+  if(on){const e=A.z<B.z?{x:B.l,y:y2}:A.z>B.z?{x:B.r,y:y2}:{x:B.r,y:y2};out+=`<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--acc)"/>`}
+ });
+ svg.innerHTML=out;
+}
+function show(id){
+ sel=id;const t=by[id];
+ document.querySelectorAll('.t').forEach(e=>{const rel=L.some(([a,b])=>(a===id&&b===e.dataset.id)||(b===id&&a===e.dataset.id));e.classList.toggle('on',e.dataset.id===id);e.classList.toggle('dim',e.dataset.id!==id&&!rel)});
+ const sale=L.filter(([a])=>a===id).map(([,b])=>by[b].n),entra=L.filter(([,b])=>b===id).map(([a])=>by[a].n);
+ document.getElementById('panel').innerHTML=`<h3>${t.n}</h3><div><p>${t.que}</p></div><div><p><b>Cuándo se usa:</b> ${t.uso}</p><p class="rel">${sale.length?'Apunta a: '+sale.join(', ')+'. ':''}${entra.length?'La usan: '+entra.join(', ')+'.':''}${!sale.length&&!entra.length?'No tiene relaciones con otras tablas.':''}</p></div>`;
+ draw();
+}
+zonas.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)show(b.dataset.id)});
+document.getElementById('flow').innerHTML=FLOW.map((f,i)=>`<li><h3>${i+1}. ${f[0]}</h3><p>${f[1]}</p><p>${f[3]}</p>${f[2].length?`<div class="tags">${f[2].map(x=>`<span>${by[x].n}</span>`).join('')}</div>`:''}</li>`).join('');
+show('tiendas');
+const ro=new ResizeObserver(draw);ro.observe(document.getElementById('map'));
+if(document.fonts)document.fonts.ready.then(draw);
+}</script>
+</body></html>
