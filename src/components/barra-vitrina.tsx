@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Home, LayoutGrid, MessageCircle, Search } from "lucide-react";
 import { BarraInferior, ItemBoton, ItemEnlace, ItemExterno, claseFilaHoja } from "@/components/barra-inferior";
-import { ItemCarrito } from "@/components/carrito/boton-carrito";
+import { CartBarItem } from "@/features/cart/ui/cart-button";
 import { HojaInferior } from "@/components/ui/hoja-inferior";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function BarraVitrina({
             expandido={hoja === "categorias"}
           />
         )}
-        <ItemCarrito />
+        <CartBarItem />
         {whatsapp && (
           <ItemExterno href={whatsapp} icono={MessageCircle} etiqueta="WhatsApp" className="text-green-700 dark:text-green-500" />
         )}

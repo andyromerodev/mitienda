@@ -6,9 +6,12 @@ import { baseVitrina, categoriasVitrina, enlaceWhatsapp, tiendaPublica } from "@
 import { BarraVitrina } from "@/components/barra-vitrina";
 import { urlTienda } from "@/lib/dominio";
 import { IMAGEN_COMPARTIR, fotoPortada, resumen } from "@/lib/seo";
-import { ProveedorCarrito } from "@/components/carrito/contexto";
-import { BotonCarritoCabecera } from "@/components/carrito/boton-carrito";
-import { HojaCarrito } from "@/components/carrito/hoja-carrito";
+import { CartProvider } from "@/features/cart/ui/cart-context";
+import { HeaderCartButton } from "@/features/cart/ui/cart-button";
+import { OrderSheet } from "@/features/cart/ui/order-sheet";
+import { OrderSummaryBar } from "@/features/cart/ui/order-summary-bar";
+import { submitOrder } from "./order-actions";
+import { previewCoupon } from "./coupon-actions";
 import { AnaliticaVitrina } from "@/components/analitica-vitrina";
 
 export async function generateMetadata({ params }: LayoutProps<"/tienda/[slug]">): Promise<Metadata> {
@@ -61,7 +64,7 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
           </Link>
           {/* En móvil el WhatsApp y el pedido van en la barra inferior. */}
           <div className="flex shrink-0 items-center gap-2">
-            {whatsapp && <BotonCarritoCabecera />}
+            {whatsapp && <HeaderCartButton />}
             {whatsapp && (
               <a
                 href={whatsapp}
@@ -90,10 +93,11 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
   // El pedido por WhatsApp solo existe si la tienda tiene número (y está disponible, ver arriba).
   if (!tienda.whatsapp) return contenido;
   return (
-    <ProveedorCarrito slug={tienda.slug} moneda={tienda.moneda}>
+    <CartProvider slug={tienda.slug} currency={tienda.moneda}>
       {contenido}
-      <HojaCarrito whatsapp={tienda.whatsapp} />
-    </ProveedorCarrito>
+      <OrderSummaryBar />
+      <OrderSheet whatsapp={tienda.whatsapp} submitOrder={submitOrder.bind(null, tienda.slug)} previewCoupon={previewCoupon.bind(null, tienda.slug)} />
+    </CartProvider>
   );
 }
 

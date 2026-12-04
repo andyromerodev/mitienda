@@ -7,7 +7,7 @@ import { conTienda } from "@/db";
 import { obtenerProducto } from "@/lib/consultas";
 import { baseVitrina, tiendaPublica } from "@/lib/vitrina";
 import { SelectorVariante } from "@/components/selector-variante";
-import { precioVigente } from "@/lib/pedido";
+import { currentPrice } from "@/features/cart/domain/order";
 import { urlTienda } from "@/lib/dominio";
 import { IMAGEN_COMPARTIR, JsonLd, datosProducto, resumen, resumenPrecios } from "@/lib/seo";
 
@@ -63,9 +63,9 @@ export default async function DetalleProducto({ params }: PageProps<"/tienda/[sl
   const variantes = producto.variantes
     .filter((v) => v.activa)
     .map((v) => {
-      // Precio vigente: la oferta si es menor y no venció (src/lib/pedido.ts).
-      const { precio, antes } = precioVigente(v.precio, v.precioOferta, producto.ofertaHasta);
-      return { id: v.id, nombre: v.nombre, precio, precioAntes: antes, stock: v.stock, atributos: v.atributos, sku: v.sku };
+      // Current price: the offer if it is lower and has not expired.
+      const { price, compareAtPrice } = currentPrice(v.precio, v.precioOferta, producto.ofertaHasta);
+      return { id: v.id, nombre: v.nombre, precio: price, precioAntes: compareAtPrice,stock: v.stock, atributos: v.atributos, sku: v.sku };
     });
 
   return (

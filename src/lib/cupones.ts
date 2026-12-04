@@ -3,7 +3,7 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 import { schema, type Tx } from "@/db";
 import type { Cupon } from "@/db/schema";
 import { formatoMoneda, formatoFecha } from "@/lib/utils";
-import { calcularDescuento, estadoCupon, normalizarCodigo } from "@/features/carrito/domain/cupon";
+import { couponStatus, discountFor, normalizeCode, type CouponStatus } from "@/features/cart/domain/coupon";
 
 /**
  * Cupones de descuento. Reglas:
@@ -12,8 +12,12 @@ import { calcularDescuento, estadoCupon, normalizarCodigo } from "@/features/car
  * - Todo se valida en el servidor dentro de conTienda (RLS por tienda).
  */
 
-export { calcularDescuento, estadoCupon, normalizarCodigo };
-export type { EstadoCupon } from "@/features/carrito/domain/cupon";
+// The admin panel still uses these Spanish names.
+export const normalizarCodigo = normalizeCode;
+export type EstadoCupon = CouponStatus;
+export function estadoCupon(c: Pick<Cupon, "activo" | "desde" | "hasta" | "maxUsos">, usos: number, ahora = new Date()): EstadoCupon {
+  return couponStatus({ active: c.activo, startsAt: c.desde, endsAt: c.hasta, maxUses: c.maxUsos }, usos, ahora);
+}
 
 export const MAX_CUPONES_POR_TIENDA = 50;
 
@@ -66,7 +70,7 @@ export async function evaluarCupon(
   if (cupon.minimo && subtotal < Number(cupon.minimo)) {
     return { ok: false, error: `Este cupón vale en compras desde ${formatoMoneda(cupon.minimo, moneda)}.` };
   }
-  const descuento = calcularDescuento(cupon, subtotal);
+  const descuento = discountFor({ type: cupon.tipo, value: cupon.valor }, subtotal);
   if (descuento <= 0) return { ok: false, error: "Este cupón no aplica a tu pedido." };
   return { ok: true, cupon, codigo: cupon.codigo, descuento, descripcion: describirCupon(cupon, moneda) };
 }

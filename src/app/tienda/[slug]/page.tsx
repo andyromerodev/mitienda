@@ -9,6 +9,8 @@ import { cn, formatoMoneda } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { urlTienda } from "@/lib/dominio";
 import { JsonLd, datosTienda } from "@/lib/seo";
+import { findSingleVariants } from "@/features/cart/infrastructure/single-variants";
+import { QuickAdd } from "@/features/cart/ui/quick-add";
 
 /** Búsquedas fuera del índice; cada categoría es su propia página para Google. */
 export async function generateMetadata({ params, searchParams }: PageProps<"/tienda/[slug]">): Promise<Metadata> {
@@ -30,8 +32,11 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
   if (!disponible) return null;
   const base = await baseVitrina(slug);
 
-  const [productos, categorias] = await Promise.all([
-    conTienda(tienda.id, (tx) => listarProductos(tx, { q, soloPublicados: true, categoriaSlug: c, limite: 120 })),
+  const [{ productos, singles }, categorias] = await Promise.all([
+    conTienda(tienda.id, async (tx) => {
+      const productos = await listarProductos(tx, { q, soloPublicados: true, categoriaSlug: c, limite: 120 });
+      return { productos, singles: await findSingleVariants(tx, productos.map((p) => p.id)) };
+    }),
     categoriasVitrina(tienda.id),
   ]);
 
@@ -71,7 +76,8 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {productos.map((p) => (
-            <Link key={p.id} href={`${base}/p/${p.slug}`} className="group space-y-2">
+            <div key={p.id} className="relative flex flex-col">
+            <Link href={`${base}/p/${p.slug}`} className="group space-y-2">
               <div className="bg-muted aspect-square overflow-hidden rounded-xl">
                 {p.imagen ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -99,6 +105,15 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
                 {p.stock <= 0 && <p className="text-destructive text-xs">Agotado</p>}
               </div>
             </Link>
+            <QuickAdd
+              productId={p.id}
+              product={p.nombre}
+              photo={p.imagen}
+              stock={p.stock}
+              single={singles.get(p.id) ?? null}
+              href={`${base}/p/${p.slug}`}
+            />
+            </div>
           ))}
         </div>
       )}

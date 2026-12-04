@@ -22,3 +22,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - En páginas de servidor usar Server Components y Server Actions, sin MVI.
 - No crear interfaces sin un límite útil que aislar.
 - Tests: `npm test` (`node:test` con `tsx`).
+- All code is written in English: identifiers, file names, comments and tests. User-facing UI text stays in Spanish.

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Check, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useCarrito } from "@/components/carrito/contexto";
 import { Button } from "@/components/ui/button";
-import { MAX_CANTIDAD_LINEA, nombreVariante } from "@/lib/pedido";
+import { MAX_LINE_QUANTITY, variantName } from "@/features/cart/domain/order";
+import { useCart } from "@/features/cart/ui/cart-context";
 import { cn, formatoMoneda } from "@/lib/utils";
 
 type Variante = {
@@ -39,12 +39,12 @@ export function SelectorVariante({
   const [elegida, setElegida] = useState(variantes.find((v) => v.stock > 0) ?? variantes[0]);
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
-  const carrito = useCarrito();
+  const carrito = useCart();
   if (!elegida) return <p className="text-muted-foreground">No disponible.</p>;
 
   // Lo que ya está en el pedido cuenta contra el stock disponible.
-  const enPedido = carrito?.lineas.find((l) => l.varianteId === elegida.id)?.cantidad ?? 0;
-  const disponibleParaAgregar = Math.max(0, Math.min(MAX_CANTIDAD_LINEA, elegida.stock) - enPedido);
+  const enPedido = carrito?.lines.find((l) => l.variantId === elegida.id)?.quantity ?? 0;
+  const disponibleParaAgregar = Math.max(0, Math.min(MAX_LINE_QUANTITY, elegida.stock) - enPedido);
   // Con carrito, la cantidad no puede pasar de lo que aún se puede agregar.
   const topeCantidad = carrito ? Math.max(1, disponibleParaAgregar) : elegida.stock;
   const enlace = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(mensajeDe())}` : "";
@@ -56,15 +56,15 @@ export function SelectorVariante({
 
   function agregar() {
     if (!carrito || !elegida || disponibleParaAgregar <= 0) return;
-    carrito.agregar({
-      varianteId: elegida.id,
-      productoId,
-      producto: nombreProducto,
-      variante: nombreVariante(elegida.nombre),
-      precio: elegida.precio,
-      precioAntes: elegida.precioAntes ?? null,
-      foto,
-      cantidad: Math.min(cantidad, disponibleParaAgregar),
+    carrito.add({
+      variantId: elegida.id,
+      productId: productoId,
+      product: nombreProducto,
+      variant: variantName(elegida.nombre),
+      price: elegida.precio,
+      compareAtPrice: elegida.precioAntes ?? null,
+      photo: foto,
+      quantity: Math.min(cantidad, disponibleParaAgregar),
       stock: elegida.stock,
     });
     setCantidad(1);
@@ -162,10 +162,10 @@ export function SelectorVariante({
                   <Check className="size-4" aria-hidden /> Agregado al pedido.
                   <button
                     type="button"
-                    onClick={() => carrito.setAbierto(true)}
+                    onClick={() => carrito.setOpen(true)}
                     className="text-foreground min-h-11 font-medium underline underline-offset-4 md:min-h-0"
                   >
-                    Ver pedido ({carrito.unidades})
+                    Ver pedido ({carrito.units})
                   </button>
                 </p>
               )}
