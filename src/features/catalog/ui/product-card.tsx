@@ -50,7 +50,7 @@ export function ProductCard({
           {p.marca && <p className="text-muted-foreground text-xs">{p.marca}</p>}
           {p.oferta != null ? (
             <p className="text-sm">
-              <span className="font-semibold text-red-600">{formatoMoneda(p.oferta, currency)}</span>{" "}
+              <span className="font-semibold text-red-600 dark:text-red-400">{formatoMoneda(p.oferta, currency)}</span>{" "}
               <span className="text-muted-foreground text-xs line-through">{formatoMoneda(p.precioMin, currency)}</span>
             </p>
           ) : (

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, db, schema } from "@/db";
+import { findShopColor } from "@/features/theme/domain/shop-color";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { BUCKET_COMPROBANTES, subirObjeto, validarImagen } from "@/lib/storage";
@@ -70,6 +71,7 @@ const esquemaAjustes = z.object({
   departamento: z.string().optional(),
   provincia: z.string().optional(),
   distrito: z.string().optional(),
+  color: z.string().max(20).optional(),
 });
 
 /** Deja solo códigos de ubigeo que existen y encajan entre sí (distrito dentro de su provincia, etc.). */
@@ -96,6 +98,7 @@ export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormD
           direccion: r.data.direccion || null,
           ...region(r.data.departamento, r.data.provincia, r.data.distrito),
           enDirectorio: datos.get("enDirectorio") === "on",
+          color: findShopColor(r.data.color)?.id ?? null,
         })
         .where(eq(schema.tiendas.id, tienda.id)),
     );

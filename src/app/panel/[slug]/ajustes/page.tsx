@@ -7,6 +7,7 @@ import { Interruptor } from "@/components/ui/interruptor";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
+import { ColorPicker } from "@/features/theme/ui/color-picker";
 import { guardarAjustes } from "../acciones";
 
 export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajustes">) {
@@ -24,6 +25,9 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
           </Campo>
           <Campo label="Rubro" htmlFor="rubro">
             <SelectorRubro id="rubro" name="rubro" defaultValue={tienda.rubro} />
+          </Campo>
+          <Campo label="Color de tu vitrina" ayuda="Se usa en los botones, las etiquetas y la barra de tu tienda.">
+            <ColorPicker name="color" value={tienda.color} />
           </Campo>
           <Campo label="Descripción" htmlFor="descripcion" ayuda="Aparece en la portada de tu vitrina.">
             <Textarea id="descripcion" name="descripcion" defaultValue={tienda.descripcion ?? ""} />

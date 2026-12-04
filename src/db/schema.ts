@@ -110,6 +110,8 @@ export const tiendas = pgTable(
     whatsapp: text("whatsapp"),
     direccion: text("direccion"),
     moneda: text("moneda").notNull().default("PEN"),
+    /** Storefront color id (see features/theme); null keeps the default look. */
+    color: text("color"),
     estado: estadoTienda("estado").notNull().default("prueba"),
     planId: text("plan_id").references(() => planes.id),
     planVenceEn: timestamp("plan_vence_en", { withTimezone: true }),
