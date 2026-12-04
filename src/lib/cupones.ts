@@ -3,6 +3,7 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 import { schema, type Tx } from "@/db";
 import type { Cupon } from "@/db/schema";
 import { formatoMoneda, formatoFecha } from "@/lib/utils";
+import { calcularDescuento, estadoCupon, normalizarCodigo } from "@/features/carrito/domain/cupon";
 
 /**
  * Cupones de descuento. Reglas:
@@ -11,41 +12,15 @@ import { formatoMoneda, formatoFecha } from "@/lib/utils";
  * - Todo se valida en el servidor dentro de conTienda (RLS por tienda).
  */
 
+export { calcularDescuento, estadoCupon, normalizarCodigo };
+export type { EstadoCupon } from "@/features/carrito/domain/cupon";
+
 export const MAX_CUPONES_POR_TIENDA = 50;
-
-/** "verano 10" -> "VERANO10". Solo letras, números y guiones. */
-export function normalizarCodigo(codigo: string): string {
-  return codigo
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, "");
-}
-
-/** Descuento en moneda (redondeado a céntimos), nunca mayor que el subtotal. */
-export function calcularDescuento(cupon: Pick<Cupon, "tipo" | "valor">, subtotal: number): number {
-  const cent = Math.round(subtotal * 100);
-  const desc =
-    cupon.tipo === "porcentaje"
-      ? Math.round((cent * Math.min(100, Number(cupon.valor))) / 100)
-      : Math.round(Number(cupon.valor) * 100);
-  return Math.max(0, Math.min(cent, desc)) / 100;
-}
 
 /** "10% de descuento" / "S/ 5.00 de descuento" + condiciones. */
 export function describirCupon(c: Pick<Cupon, "tipo" | "valor" | "minimo">, moneda = "PEN"): string {
   const base = c.tipo === "porcentaje" ? `${Number(c.valor)}% de descuento` : `${formatoMoneda(c.valor, moneda)} de descuento`;
   return c.minimo && Number(c.minimo) > 0 ? `${base} en compras desde ${formatoMoneda(c.minimo, moneda)}` : base;
-}
-
-export type EstadoCupon = "activo" | "pausado" | "programado" | "vencido" | "agotado";
-
-export function estadoCupon(c: Pick<Cupon, "activo" | "desde" | "hasta" | "maxUsos">, usos: number, ahora = new Date()): EstadoCupon {
-  if (!c.activo) return "pausado";
-  if (c.hasta && c.hasta.getTime() <= ahora.getTime()) return "vencido";
-  if (c.maxUsos != null && usos >= c.maxUsos) return "agotado";
-  if (c.desde && c.desde.getTime() > ahora.getTime()) return "programado";
-  return "activo";
 }
 
 /** Usos de un cupón (ventas no anuladas). */
