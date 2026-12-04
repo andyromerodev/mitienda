@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { formatoMoneda } from "@/lib/utils";
 import { lineCap } from "../domain/cart";
 import { linesTotal, type CartLine } from "../domain/order";
-import type { AppliedCoupon, SheetState } from "./sheet-reducer";
+import type { AppliedCoupon, OrderState } from "./order-reducer";
 
 export function ListStep({
   lines,
@@ -21,7 +21,7 @@ export function ListStep({
 }: {
   lines: CartLine[];
   currency: string;
-  state: SheetState;
+  state: OrderState;
   appliedCoupon: AppliedCoupon | null;
   onQuantity: (variantId: string, quantity: number) => void;
   onRemove: (variantId: string) => void;

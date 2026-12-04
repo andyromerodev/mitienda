@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { Customer, Fulfillment } from "../domain/order";
-import type { SheetIntent, SheetState } from "./sheet-reducer";
+import type { OrderIntent, OrderState } from "./order-reducer";
 
 const FULFILLMENT_OPTIONS: [Fulfillment, string][] = [
   ["delivery", "Delivery"],
@@ -19,8 +19,8 @@ export function DetailsStep({
   onSubmit,
   children,
 }: {
-  state: SheetState;
-  dispatch: (intent: SheetIntent) => void;
+  state: OrderState;
+  dispatch: (intent: OrderIntent) => void;
   onSubmit: () => void;
   /** Order totals. */
   children: React.ReactNode;

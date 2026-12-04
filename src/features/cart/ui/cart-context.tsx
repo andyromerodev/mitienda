@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore } from "react";
 import { addLine, changeQuantity as changeLineQuantity, removeLine } from "../domain/cart";
 import { linesTotal, type CartLine } from "../domain/order";
 import { cartKey, readCart, subscribeCart, writeCart } from "../infrastructure/cart-storage";
+import { INITIAL_STATE, orderReducer, type OrderIntent, type OrderState } from "./order-reducer";
 
 type Cart = {
   slug: string;
@@ -15,21 +16,25 @@ type Cart = {
   changeQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
   clear: () => void;
-  open: boolean;
-  setOpen: (open: boolean) => void;
+  /** Path of the order screen. */
+  orderHref: string;
+  /** Kept here so what the buyer typed survives leaving the order screen. */
+  order: OrderState;
+  dispatch: (intent: OrderIntent) => void;
 };
 
 const Context = createContext<Cart | null>(null);
 const EMPTY: CartLine[] = [];
 
-export function CartProvider({ slug, currency, children }: { slug: string; currency: string; children: React.ReactNode }) {
+export function CartProvider({ slug, base, currency, children }: { slug: string; base: string; currency: string; children: React.ReactNode }) {
   const key = cartKey(slug);
   const lines = useSyncExternalStore(
     subscribeCart,
     () => readCart(key),
     () => EMPTY,
   );
-  const [open, setOpen] = useState(false);
+  const [order, dispatch] = useReducer(orderReducer, INITIAL_STATE);
+  const orderHref = `${base}/pedido`;
 
   const add = useCallback(
     (line: CartLine) => {
@@ -57,10 +62,11 @@ export function CartProvider({ slug, currency, children }: { slug: string; curre
       changeQuantity,
       remove,
       clear,
-      open,
-      setOpen,
+      orderHref,
+      order,
+      dispatch,
     }),
-    [slug, currency, lines, add, changeQuantity, remove, clear, open],
+    [slug, currency, lines, add, changeQuantity, remove, clear, orderHref, order],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

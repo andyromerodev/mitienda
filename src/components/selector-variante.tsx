@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -160,13 +161,12 @@ export function SelectorVariante({
               {agregado && (
                 <p role="status" className="text-success flex flex-wrap items-center gap-x-2 text-sm">
                   <Check className="size-4" aria-hidden /> Agregado al pedido.
-                  <button
-                    type="button"
-                    onClick={() => carrito.setOpen(true)}
-                    className="text-foreground min-h-11 font-medium underline underline-offset-4 md:min-h-0"
+                  <Link
+                                        href={carrito.orderHref}
+                    className="inline-flex items-center text-foreground min-h-11 font-medium underline underline-offset-4 md:min-h-0"
                   >
                     Ver pedido ({carrito.units})
-                  </button>
+                  </Link>
                 </p>
               )}
               <BotonWhatsapp href={enlace} secundario />

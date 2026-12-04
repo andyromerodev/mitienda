@@ -1,13 +1,21 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { conTienda, schema, type Tx } from "@/db";
 
 const { productos, variantes, stockVariantes, imagenesProducto, categorias } = schema;
 
 /** Listado de productos con precio mínimo, stock total e imagen principal. */
-export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublicados?: boolean; categoriaSlug?: string; limite?: number } = {}) {
+export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublicados?: boolean; categoriaSlug?: string; limite?: number; ids?: string[]; soloOferta?: boolean } = {}) {
   const filtros: SQL[] = [];
   if (opciones.soloPublicados) filtros.push(eq(productos.publicado, true));
+  // An empty list matches nothing.
+  if (opciones.ids) filtros.push(inArray(productos.id, opciones.ids));
+  // Same rule as the `oferta` column below.
+  if (opciones.soloOferta) {
+    filtros.push(
+      sql`(${productos.ofertaHasta} is null or ${productos.ofertaHasta} > now()) and exists (select 1 from ${variantes} vo where vo.producto_id = ${productos.id} and vo.activa and vo.precio_oferta > 0 and vo.precio_oferta < vo.precio)`,
+    );
+  }
   if (opciones.q) {
     const q = `%${opciones.q}%`;
     filtros.push(

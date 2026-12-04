@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { INITIAL_STATE, sheetReducer, type SheetIntent } from "./sheet-reducer";
+import { INITIAL_STATE, orderReducer, type OrderIntent } from "./order-reducer";
 
-const apply = (...intents: SheetIntent[]) => intents.reduce(sheetReducer, INITIAL_STATE);
+const apply = (...intents: OrderIntent[]) => intents.reduce(orderReducer, INITIAL_STATE);
 const coupon = { code: "VERANO10", description: "10% de descuento", discount: 2, subtotal: 20 };
 
 test("starts on the list with empty customer data", () => {
@@ -24,21 +24,21 @@ test("edits one customer field at a time", () => {
 test("applies a coupon and normalizes the typed code", () => {
   const s = apply({ type: "couponCodeChanged", code: "verano 10" }, { type: "couponRequested" });
   assert.equal(s.checkingCoupon, true);
-  const accepted = sheetReducer(s, { type: "couponAccepted", coupon });
+  const accepted = orderReducer(s, { type: "couponAccepted", coupon });
   assert.deepEqual([accepted.coupon, accepted.couponCode, accepted.checkingCoupon], [coupon, "VERANO10", false]);
 });
 
 test("a rejected coupon drops the applied one, a network failure keeps it", () => {
   const applied = apply({ type: "couponAccepted", coupon }, { type: "couponRequested" });
-  const rejected = sheetReducer(applied, { type: "couponRejected", error: "expired" });
+  const rejected = orderReducer(applied, { type: "couponRejected", error: "expired" });
   assert.deepEqual([rejected.coupon, rejected.couponError, rejected.checkingCoupon], [null, "expired", false]);
-  const offline = sheetReducer(applied, { type: "couponUnreachable", error: "offline" });
+  const offline = orderReducer(applied, { type: "couponUnreachable", error: "offline" });
   assert.deepEqual([offline.coupon, offline.couponError, offline.checkingCoupon], [coupon, "offline", false]);
 });
 
 test("typing clears the coupon error and removing clears the coupon", () => {
   const failed = apply({ type: "couponRejected", error: "x" });
-  assert.equal(sheetReducer(failed, { type: "couponCodeChanged", code: "A" }).couponError, null);
+  assert.equal(orderReducer(failed, { type: "couponCodeChanged", code: "A" }).couponError, null);
   const removed = apply({ type: "couponAccepted", coupon }, { type: "couponRemoved" });
   assert.deepEqual([removed.coupon, removed.couponCode, removed.couponError], [null, "", null]);
 });
@@ -46,8 +46,8 @@ test("typing clears the coupon error and removing clears the coupon", () => {
 test("a correctable failure stays on the details step with its message", () => {
   const s = apply({ type: "continued" }, { type: "sendStarted" }, { type: "sendRejected", error: "only 2 left" });
   assert.deepEqual([s.step, s.sending, s.error], ["details", false, "only 2 left"]);
-  assert.equal(sheetReducer(s, { type: "sendStarted" }).error, null);
-  assert.equal(sheetReducer(s, { type: "errorDismissed" }).error, null);
+  assert.equal(orderReducer(s, { type: "sendStarted" }).error, null);
+  assert.equal(orderReducer(s, { type: "errorDismissed" }).error, null);
 });
 
 test("a finished order keeps contact data and clears note and coupon", () => {
@@ -65,7 +65,7 @@ test("a finished order keeps contact data and clears note and coupon", () => {
 test("closing or going back while sending keeps the send in progress", () => {
   const sending = apply({ type: "continued" }, { type: "sendStarted" });
   for (const type of ["closed", "wentBack"] as const) {
-    const s = sheetReducer(sending, { type });
+    const s = orderReducer(sending, { type });
     assert.deepEqual([s.step, s.sending], ["list", true]);
   }
 });

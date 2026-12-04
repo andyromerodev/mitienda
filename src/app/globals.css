@@ -194,24 +194,6 @@
     }
   }
 }
-/* Variante lateral (carrito de la vitrina): desde md entra desde la derecha. */
-@media (width >= 48rem) {
-  .hoja-inferior.hoja-lateral,
-  .hoja-inferior.hoja-lateral[open] {
-    translate: 0 0;
-    opacity: 1;
-  }
-  .hoja-inferior.hoja-lateral:not([open]) {
-    translate: 100% 0;
-    opacity: 1;
-  }
-  @starting-style {
-    .hoja-inferior.hoja-lateral[open] {
-      translate: 100% 0;
-      opacity: 1;
-    }
-  }
-}
 .hoja-inferior::backdrop {
   transition:
     opacity 0.25s,

@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Form from "next/form";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Home, LayoutGrid, MessageCircle, Search } from "lucide-react";
+import { Heart, Home, LayoutGrid, MessageCircle } from "lucide-react";
 import { BarraInferior, ItemBoton, ItemEnlace, ItemExterno, claseFilaHoja } from "@/components/barra-inferior";
 import { CartBarItem } from "@/features/cart/ui/cart-button";
 import { HojaInferior } from "@/components/ui/hoja-inferior";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 type Categoria = { slug: string; nombre: string };
 
-/** Navegación de la vitrina en móvil: Inicio, Buscar, Categorías, Pedido (si hay carrito) y WhatsApp. */
+/** Navegación de la vitrina en móvil: Inicio, Favoritos, Categorías, Pedido (si hay carrito) y WhatsApp. */
 export function BarraVitrina({
   base,
   categorias,
@@ -26,28 +24,18 @@ export function BarraVitrina({
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const [hoja, setHoja] = useState<"buscar" | "categorias" | null>(null);
-  const buscador = useRef<HTMLInputElement>(null);
+  const [hoja, setHoja] = useState<"categorias" | null>(null);
   const inicio = base || "/";
   const enInicio = pathname === inicio || pathname === `${base}/`;
   const c = params.get("c");
-  const q = params.get("q") ?? "";
-
-  useEffect(() => {
-    if (hoja === "buscar") requestAnimationFrame(() => buscador.current?.focus());
-  }, [hoja]);
+  const q = params.get("q");
+  const oferta = params.get("oferta");
 
   return (
     <>
       <BarraInferior etiqueta="Navegación de la tienda">
-        <ItemEnlace href={inicio} icono={Home} etiqueta="Inicio" activo={enInicio && !c && !q} />
-        <ItemBoton
-          onClick={() => setHoja("buscar")}
-          icono={Search}
-          etiqueta="Buscar"
-          activo={Boolean(q)}
-          expandido={hoja === "buscar"}
-        />
+        <ItemEnlace href={inicio} icono={Home} etiqueta="Inicio" activo={enInicio && !c && !q && !oferta} />
+        <ItemEnlace href={`${base}/favoritos`} icono={Heart} etiqueta="Favoritos" activo={pathname === `${base}/favoritos`} />
         {categorias.length > 0 && (
           <ItemBoton
             onClick={() => setHoja("categorias")}
@@ -62,24 +50,6 @@ export function BarraVitrina({
           <ItemExterno href={whatsapp} icono={MessageCircle} etiqueta="WhatsApp" className="text-green-700 dark:text-green-500" />
         )}
       </BarraInferior>
-
-      <HojaInferior abierta={hoja === "buscar"} onAbiertaChange={(v) => setHoja(v ? "buscar" : null)} titulo="Buscar productos">
-        <Form action={`${base}/`} className="pb-2" role="search" onSubmit={() => setHoja(null)}>
-          {c && <input type="hidden" name="c" value={c} />}
-          <label htmlFor="buscar-movil" className="sr-only">
-            Buscar productos
-          </label>
-          <Input
-            ref={buscador}
-            id="buscar-movil"
-            name="q"
-            type="search"
-            enterKeyHint="search"
-            defaultValue={q}
-            placeholder="Productos, marcas, modelos…"
-          />
-        </Form>
-      </HojaInferior>
 
       <HojaInferior
         abierta={hoja === "categorias"}

@@ -3,6 +3,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { FavoriteButton } from "@/features/favorites/ui/favorite-button";
 import { conTienda } from "@/db";
 import { obtenerProducto } from "@/lib/consultas";
 import { baseVitrina, tiendaPublica } from "@/lib/vitrina";
@@ -98,7 +99,10 @@ export default async function DetalleProducto({ params }: PageProps<"/tienda/[sl
         <div className="space-y-4">
           <div>
             {producto.categoria && <p className="text-muted-foreground text-sm">{producto.categoria}</p>}
-            <h1 className="text-2xl font-semibold text-balance break-words">{producto.nombre}</h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="min-w-0 text-2xl font-semibold text-balance break-words">{producto.nombre}</h1>
+              <FavoriteButton slug={slug} productId={producto.id} product={producto.nombre} className="shrink-0" />
+            </div>
             {producto.marca && <p className="text-muted-foreground">{producto.marca}</p>}
             {producto.promo && variantes.some((v) => v.precioAntes) && (
               <span className="mt-2 inline-block rounded-md bg-amber-400 px-2 py-0.5 text-xs font-semibold text-black">{producto.promo}</span>

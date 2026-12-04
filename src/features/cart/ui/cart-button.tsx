@@ -1,20 +1,21 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
-import { ItemBoton } from "@/components/barra-inferior";
+import { ItemEnlace } from "@/components/barra-inferior";
 import { useCart } from "./cart-context";
 
 /** Order button in the header (desktop). */
 export function HeaderCartButton() {
   const cart = useCart();
+  const pathname = usePathname();
   if (!cart) return null;
-  const { units, open, setOpen } = cart;
+  const { units, orderHref } = cart;
   return (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      aria-haspopup="dialog"
-      aria-expanded={open}
+    <Link
+      href={orderHref}
+      aria-current={pathname === orderHref ? "page" : undefined}
       className="hover:bg-muted focus-visible:ring-ring/50 relative hidden size-10 shrink-0 items-center justify-center rounded-full border outline-none focus-visible:ring-[3px] md:inline-flex"
     >
       <ShoppingBag className="size-5" aria-hidden />
@@ -27,22 +28,14 @@ export function HeaderCartButton() {
           {units > 99 ? "99+" : units}
         </span>
       )}
-    </button>
+    </Link>
   );
 }
 
 /** "Pedido" item of the bottom bar (mobile). */
 export function CartBarItem() {
   const cart = useCart();
+  const pathname = usePathname();
   if (!cart) return null;
-  return (
-    <ItemBoton
-      onClick={() => cart.setOpen(true)}
-      icono={ShoppingBag}
-      etiqueta="Pedido"
-      activo={cart.units > 0}
-      expandido={cart.open}
-      insignia={cart.units}
-    />
-  );
+  return <ItemEnlace href={cart.orderHref} icono={ShoppingBag} etiqueta="Pedido" activo={pathname === cart.orderHref} insignia={cart.units} />;
 }

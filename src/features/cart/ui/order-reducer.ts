@@ -1,16 +1,16 @@
 import type { Customer } from "../domain/order";
 
-/** MVI for the order sheet: immutable state, intents and a pure reducer. */
+/** MVI for the order screen: immutable state, intents and a pure reducer. */
 
 export type Step = "list" | "details" | "sent";
 
 /** Coupon shown in the cart; valid while the subtotal does not change. */
 export type AppliedCoupon = { code: string; description: string; discount: number; subtotal: number };
 
-export type SheetState = {
+export type OrderState = {
   step: Step;
   customer: Customer;
-  /** Kept apart from `step`: the buyer can go back or close the sheet while sending. */
+  /** Kept apart from `step`: the buyer can go back or leave the screen while sending. */
   sending: boolean;
   error: string | null;
   orderNumber: number | null;
@@ -24,7 +24,7 @@ type CustomerChanged = {
   [K in keyof Customer]: { type: "customerChanged"; field: K; value: Customer[K] };
 }[keyof Customer];
 
-export type SheetIntent =
+export type OrderIntent =
   | CustomerChanged
   | { type: "continued" }
   | { type: "wentBack" }
@@ -40,7 +40,7 @@ export type SheetIntent =
   | { type: "sendCompleted"; orderNumber: number | null }
   | { type: "errorDismissed" };
 
-export const INITIAL_STATE: SheetState = {
+export const INITIAL_STATE: OrderState = {
   step: "list",
   customer: { name: "", phone: "", fulfillment: "recojo", address: "", note: "" },
   sending: false,
@@ -54,7 +54,7 @@ export const INITIAL_STATE: SheetState = {
 
 const NO_COUPON = { coupon: null, couponCode: "", couponError: null };
 
-export function sheetReducer(state: SheetState, intent: SheetIntent): SheetState {
+export function orderReducer(state: OrderState, intent: OrderIntent): OrderState {
   switch (intent.type) {
     case "customerChanged":
       return { ...state, customer: { ...state.customer, [intent.field]: intent.value } };
@@ -63,7 +63,7 @@ export function sheetReducer(state: SheetState, intent: SheetIntent): SheetState
     case "wentBack":
       return { ...state, step: "list" };
     case "closed":
-      // The next time the sheet opens, it starts on the list.
+      // The next visit to the screen, it starts on the list.
       return { ...state, step: "list", error: null };
     case "couponCodeChanged":
       return { ...state, couponCode: intent.code, couponError: null };

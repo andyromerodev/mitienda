@@ -1,8 +1,8 @@
 "use client";
 
-import { useReducer } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { HojaInferior } from "@/components/ui/hoja-inferior";
 import { formatoMoneda } from "@/lib/utils";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import type { OrderDraft, OrderLineRequest, PlaceOrderResult } from "../application/place-order";
@@ -13,26 +13,30 @@ import { EmptyStep, SentStep } from "./empty-and-sent-steps";
 import { ListStep } from "./list-step";
 import { orderMessage } from "./order-message";
 import { OrderTotal } from "./order-total";
-import { INITIAL_STATE, sheetReducer } from "./sheet-reducer";
 
 type CouponPreview = { ok: true; code: string; description: string; discount: number } | { ok: false; error: string };
 
 const TITLES = { list: "Tu pedido", details: "Tus datos", sent: "Pedido enviado" };
 
-/** Order sheet: bottom sheet on mobile, side panel from md. The server actions are injected. */
-export function OrderSheet({
+/** Full-screen order: list, buyer details and confirmation. The server actions are injected. */
+export function OrderScreen({
+  base,
   whatsapp,
   submitOrder,
   previewCoupon,
 }: {
+  base: string;
   whatsapp: string;
   submitOrder: (draft: OrderDraft) => Promise<PlaceOrderResult>;
   previewCoupon: (input: { code: string; lines: OrderLineRequest[] }) => Promise<CouponPreview>;
 }) {
   const cart = useCart();
-  const [state, dispatch] = useReducer(sheetReducer, INITIAL_STATE);
+  const router = useRouter();
+  const notify = cart?.dispatch;
+  // Leaving the screen: the next visit starts on the list.
+  useEffect(() => () => notify?.({ type: "closed" }), [notify]);
   if (!cart) return null;
-  const { lines, total: subtotal, currency, open, setOpen, changeQuantity, remove, clear } = cart;
+  const { lines, total: subtotal, currency, order: state, dispatch, changeQuantity, remove, clear } = cart;
   const { step, customer, sending, orderNumber, couponCode, coupon, checkingCoupon } = state;
   // If the order changed after applying the coupon, it has to be applied again.
   const appliedCoupon = coupon && Math.abs(coupon.subtotal - subtotal) < 0.005 ? coupon : null;
@@ -58,10 +62,7 @@ export function OrderSheet({
     }
   }
 
-  function changeOpen(next: boolean) {
-    setOpen(next);
-    if (!next) dispatch({ type: "closed" });
-  }
+  const backToShop = () => router.push(base || "/");
 
   async function send() {
     if (sending || !lines.length) return;
@@ -100,16 +101,12 @@ export function OrderSheet({
   );
 
   return (
-    <HojaInferior
-      abierta={open}
-      onAbiertaChange={changeOpen}
-      titulo={TITLES[step]}
-      className="hoja-lateral md:top-0 md:right-0 md:bottom-0 md:left-auto md:h-dvh md:max-h-none md:max-w-md md:rounded-none md:rounded-l-2xl md:border-y-0 md:border-r-0 md:border-l"
-    >
+    <div className="mx-auto w-full max-w-lg space-y-4">
+      <h1 className="text-2xl font-semibold">{TITLES[step]}</h1>
       {step === "sent" ? (
-        <SentStep orderNumber={orderNumber} onClose={() => changeOpen(false)} />
+        <SentStep orderNumber={orderNumber} onClose={backToShop} />
       ) : lines.length === 0 ? (
-        <EmptyStep onClose={() => changeOpen(false)} />
+        <EmptyStep onClose={backToShop} />
       ) : step === "list" ? (
         <ListStep
           lines={lines}
@@ -135,6 +132,6 @@ export function OrderSheet({
           })}
         </DetailsStep>
       )}
-    </HojaInferior>
+    </div>
   );
 }
