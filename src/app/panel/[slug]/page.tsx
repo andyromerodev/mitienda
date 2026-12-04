@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,18 +9,17 @@ export default async function Resumen({ params }: PageProps<"/panel/[slug]">) {
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug);
 
+  // Los tres números en una sola consulta (un viaje a la base en vez de tres).
   const { productos, stockBajo, movimientosHoy } = await conTienda(tienda.id, async (tx) => {
-    const [{ productos }] = await tx.select({ productos: count() }).from(schema.productos);
-    const [{ stockBajo }] = await tx
-      .select({ stockBajo: count() })
-      .from(schema.variantes)
-      .innerJoin(schema.stockVariantes, eq(schema.stockVariantes.varianteId, schema.variantes.id))
-      .where(and(eq(schema.variantes.activa, true), lte(schema.stockVariantes.stock, schema.variantes.stockMinimo)));
-    const [{ movimientosHoy }] = await tx
-      .select({ movimientosHoy: count() })
-      .from(schema.movimientosInventario)
-      .where(gte(schema.movimientosInventario.createdAt, sql`date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima'`));
-    return { productos, stockBajo, movimientosHoy };
+    const { rows } = await tx.execute<{ productos: number; stockBajo: number; movimientosHoy: number }>(sql`
+      select
+        (select count(*) from ${schema.productos})::int as "productos",
+        (select count(*) from ${schema.variantes} v join ${schema.stockVariantes} s on s.variante_id = v.id
+          where v.activa and s.stock <= v.stock_minimo)::int as "stockBajo",
+        (select count(*) from ${schema.movimientosInventario}
+          where created_at >= date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima')::int as "movimientosHoy"
+    `);
+    return rows[0];
   });
 
   const tarjetas = [

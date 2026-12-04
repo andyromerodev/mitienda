@@ -5,6 +5,7 @@ import { listarCategorias } from "@/lib/consultas";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Campo } from "@/components/campo";
+import { CampoFotos } from "@/components/campo-fotos";
 import { CamposProducto, CamposVariante } from "@/components/campos-producto";
 import { Formulario } from "@/components/formulario";
 import { crearProducto } from "../acciones";
@@ -22,7 +23,7 @@ export default async function NuevoProducto({ params }: PageProps<"/panel/[slug]
         <CardTitle>Nuevo producto</CardTitle>
       </CardHeader>
       <CardContent>
-        <Formulario action={crearProducto.bind(null, slug)} boton="Crear producto">
+        <Formulario action={crearProducto.bind(null, slug)} boton="Crear producto" enviando="Creando producto…">
           <CamposProducto rubro={tienda.rubro} categorias={categorias} />
           <hr />
           <p className="text-muted-foreground text-sm">
@@ -33,7 +34,7 @@ export default async function NuevoProducto({ params }: PageProps<"/panel/[slug]
             <Input name="stockInicial" type="number" min="0" step="1" defaultValue={0} className="max-w-40" />
           </Campo>
           <Campo label="Fotos" ayuda="JPG, PNG o WEBP, hasta 5 MB cada una.">
-            <Input name="imagenes" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple />
+            <CampoFotos />
           </Campo>
         </Formulario>
       </CardContent>

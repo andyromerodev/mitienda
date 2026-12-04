@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { ImageOff } from "lucide-react";
 import { conTienda } from "@/db";
@@ -20,10 +21,10 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
   return (
     <div className="space-y-6">
       {tienda.descripcion && <p className="text-muted-foreground max-w-2xl">{tienda.descripcion}</p>}
-      <form className="max-w-md">
+      <Form action={`${base}/`} className="max-w-md">
         {c && <input type="hidden" name="c" value={c} />}
-        <Input name="q" defaultValue={q} placeholder="Buscar productos, marcas, modelos…" />
-      </form>
+        <Input name="q" type="search" defaultValue={q} placeholder="Buscar productos, marcas, modelos…" />
+      </Form>
       {categorias.length > 0 && (
         <nav className="flex flex-wrap gap-2">
           <Chip href={`${base}/`} activo={!c}>

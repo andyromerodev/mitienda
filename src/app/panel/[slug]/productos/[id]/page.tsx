@@ -8,7 +8,7 @@ import { urlTienda } from "@/lib/dominio";
 import { formatoMoneda } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CampoFotos } from "@/components/campo-fotos";
 import { CamposProducto, CamposVariante } from "@/components/campos-producto";
 import { Formulario } from "@/components/formulario";
 import { FormularioMovimiento } from "@/components/formulario-movimiento";
@@ -71,6 +71,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
                   <Formulario
                     action={borrarImagen.bind(null, slug, producto.id, img.id)}
                     boton="Quitar"
+                    enviando="Quitando…"
                     variante="ghost"
                     confirmar="¿Quitar esta foto?"
                     className="space-y-1 [&_button]:h-7 [&_button]:w-full [&_button]:text-xs"
@@ -81,8 +82,8 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
               ))}
             </div>
           )}
-          <Formulario action={subirImagenes.bind(null, slug, producto.id)} boton="Subir fotos" variante="secondary">
-            <Input name="imagenes" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
+          <Formulario action={subirImagenes.bind(null, slug, producto.id)} boton="Subir fotos" enviando="Subiendo fotos…" variante="secondary">
+            <CampoFotos required />
           </Formulario>
         </CardContent>
       </Card>
@@ -149,6 +150,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
             <Formulario
               action={eliminarProducto.bind(null, slug, producto.id)}
               boton="Eliminar producto"
+              enviando="Eliminando…"
               variante="destructive"
               confirmar="¿Eliminar este producto? No se puede deshacer."
             >

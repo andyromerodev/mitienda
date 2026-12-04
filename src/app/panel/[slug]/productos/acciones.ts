@@ -66,13 +66,15 @@ async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, arc
   const [{ total }] = await tx.select({ total: count() }).from(schema.imagenesProducto).where(eq(schema.imagenesProducto.productoId, productoId));
   if (total + validos.length > MAX_IMAGENES) throw new Error(`Máximo ${MAX_IMAGENES} imágenes por producto.`);
   const [{ ultimo }] = await tx.select({ ultimo: max(schema.imagenesProducto.orden) }).from(schema.imagenesProducto).where(eq(schema.imagenesProducto.productoId, productoId));
-  let orden = (ultimo ?? -1) + 1;
-  for (const archivo of validos) {
-    const ext = validarImagen(archivo);
-    const clave = `${tiendaId}/${productoId}/${crypto.randomUUID()}.${ext}`;
-    const { url } = await subirObjeto(BUCKET_PRODUCTOS(), clave, archivo, "public, max-age=31536000, immutable");
-    await tx.insert(schema.imagenesProducto).values({ tiendaId, productoId, clave, url, orden: orden++ });
-  }
+  const inicio = (ultimo ?? -1) + 1;
+  // Valida todo primero y sube en paralelo: con varias fotos tarda lo que la más lenta, no la suma.
+  const claves = validos.map((archivo) => `${tiendaId}/${productoId}/${crypto.randomUUID()}.${validarImagen(archivo)}`);
+  const subidas = await Promise.all(
+    validos.map((archivo, i) => subirObjeto(BUCKET_PRODUCTOS(), claves[i], archivo, "public, max-age=31536000, immutable")),
+  );
+  await tx
+    .insert(schema.imagenesProducto)
+    .values(subidas.map(({ clave, url }, i) => ({ tiendaId, productoId, clave, url, orden: inicio + i })));
 }
 
 /* ----------------------------------------------------------------------------- */

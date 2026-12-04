@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, lte } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,9 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug);
 
-  const { bajos, movimientos } = await conTienda(tienda.id, async (tx) => {
+  // Datos de la tienda (con RLS) y nombres de usuario (fuera de RLS) en paralelo.
+  const [{ bajos, movimientos }, usuarios] = await Promise.all([
+  conTienda(tienda.id, async (tx) => {
     const bajos = await tx
       .select({ productoId: p.id, producto: p.nombre, variante: v.nombre, stock: s.stock, minimo: v.stockMinimo })
       .from(v)
@@ -47,13 +49,15 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
       .orderBy(desc(m.createdAt))
       .limit(100);
     return { bajos, movimientos };
-  });
-
-  // Los nombres de usuario están fuera del alcance de RLS; se leen aparte.
-  const ids = [...new Set(movimientos.map((x) => x.usuarioId).filter((x): x is string => !!x))];
-  const usuarios = ids.length
-    ? await db().select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))
-    : [];
+  }),
+    // Los nombres de usuario están fuera del alcance de RLS: se leen con la conexión de plataforma,
+    // filtrando explícitamente por esta tienda.
+    db()
+      .selectDistinct({ id: schema.user.id, name: schema.user.name })
+      .from(m)
+      .innerJoin(schema.user, eq(schema.user.id, m.usuarioId))
+      .where(eq(m.tiendaId, tienda.id)),
+  ]);
   const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
   const fmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 
