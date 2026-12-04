@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Tags,
   TicketPercent,
   Users,
 } from "lucide-react";
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Navegación del panel en móvil: máximo 5 ítems (Resumen, Caja, Pedidos, Productos y "Más").
- * El resto (inventario, reportes, compartir, cupones, equipo, suscripción, ajustes,
+ * El resto (categorías, inventario, reportes, compartir, cupones, equipo, suscripción, ajustes,
  * vitrina, admin y salir) va en la hoja "Más".
  */
 export function BarraPanel({
@@ -64,6 +65,7 @@ export function BarraPanel({
     { href: `${base}/productos`, etiqueta: "Productos", icono: Package, activo: pathname.startsWith(`${base}/productos`) },
   ];
   const secundarios = [
+    { href: `${base}/categorias`, etiqueta: "Categorías", icono: Tags },
     { href: `${base}/inventario`, etiqueta: "Inventario", icono: Boxes },
     { href: `${base}/compartir`, etiqueta: "Compartir tienda", icono: QrCode },
     ...(esDueno

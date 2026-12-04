@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, count, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, db, schema, type Tx } from "@/db";
+import { nextPosition } from "@/features/categories/domain/category";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { exigirPlanVigente, frenarRafagas, limitesDe } from "@/lib/limites";
@@ -54,7 +55,8 @@ async function categoriaId(tx: Tx, tiendaId: string, nombre?: string): Promise<s
   const slug = slugify(nombre);
   const [existente] = await tx.select({ id: schema.categorias.id }).from(schema.categorias).where(eq(schema.categorias.slug, slug));
   if (existente) return existente.id;
-  const [nueva] = await tx.insert(schema.categorias).values({ tiendaId, nombre, slug }).returning({ id: schema.categorias.id });
+  const orden = nextPosition(await tx.select({ position: schema.categorias.orden }).from(schema.categorias));
+  const [nueva] = await tx.insert(schema.categorias).values({ tiendaId, nombre, slug, orden }).returning({ id: schema.categorias.id });
   return nueva.id;
 }
 
