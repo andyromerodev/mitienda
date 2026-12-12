@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatCurrency } from "./countries";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -16,14 +17,17 @@ export function slugify(texto: string): string {
     .slice(0, 80);
 }
 
-export function formatoMoneda(valor: string | number | null | undefined, moneda = "PEN"): string {
-  const n = typeof valor === "string" ? Number(valor) : (valor ?? 0);
-  return new Intl.NumberFormat("es-PE", { style: "currency", currency: moneda }).format(n);
+export function formatoMoneda(valor: string | number | null | undefined, moneda = "PEN", locale = "es-PE"): string {
+  return formatCurrency(valor, moneda, locale);
 }
 
-export function formatoFecha(fecha: Date | string | null | undefined): string {
+export function formatoFecha(
+  fecha: Date | string | null | undefined,
+  timeZone = "America/Lima",
+  locale = "es-PE",
+): string {
   if (!fecha) return "-";
-  return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(fecha));
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(fecha));
 }
 
 /**

@@ -8,8 +8,9 @@ import { findShopColor } from "@/features/theme/domain/shop-color";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { BUCKET_COMPROBANTES, subirObjeto, validarImagen } from "@/lib/storage";
+import { getCountryConfig, isValidCountry, isValidCurrencyForCountry } from "@/lib/countries";
+import { normalizeRegionForCountry } from "@/lib/locations";
 import { RUBROS } from "@/lib/utils";
-import { codigoValido } from "@/lib/ubigeo";
 
 /* Equipo ------------------------------------------------------------------- */
 
@@ -71,22 +72,20 @@ const esquemaAjustes = z.object({
   departamento: z.string().optional(),
   provincia: z.string().optional(),
   distrito: z.string().optional(),
+  pais: z.string().optional(),
+  moneda: z.string().optional(),
   color: z.string().max(20).optional(),
 });
-
-/** Deja solo códigos de ubigeo que existen y encajan entre sí (distrito dentro de su provincia, etc.). */
-function region(d?: string, p?: string, x?: string) {
-  const departamento = codigoValido(d, 2) ? d! : null;
-  const provincia = departamento && codigoValido(p, 4) && p!.startsWith(departamento) ? p! : null;
-  const distrito = provincia && codigoValido(x, 6) && x!.startsWith(provincia) ? x! : null;
-  return { departamento, provincia, distrito };
-}
 
 export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
     const { tienda } = await requireMiembro(slug, ["dueno"]);
     const r = esquemaAjustes.safeParse(Object.fromEntries(datos));
     if (!r.success) return { error: r.error.issues[0].message };
+    const pais = isValidCountry(r.data.pais) ? r.data.pais : getCountryConfig(tienda.pais).code;
+    const moneda = isValidCurrencyForCountry(r.data.moneda, pais)
+      ? r.data.moneda!
+      : getCountryConfig(pais).defaultCurrency;
     await conTienda(tienda.id, (tx) =>
       tx
         .update(schema.tiendas)
@@ -96,7 +95,9 @@ export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormD
           descripcion: r.data.descripcion || null,
           whatsapp: r.data.whatsapp?.replace(/\D/g, "") || null,
           direccion: r.data.direccion || null,
-          ...region(r.data.departamento, r.data.provincia, r.data.distrito),
+          pais,
+          moneda,
+          ...normalizeRegionForCountry(pais, r.data.departamento, r.data.provincia, r.data.distrito),
           enDirectorio: datos.get("enDirectorio") === "on",
           color: findShopColor(r.data.color)?.id ?? null,
         })

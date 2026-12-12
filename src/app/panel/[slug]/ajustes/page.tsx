@@ -2,7 +2,7 @@ import { requireMiembro } from "@/lib/acceso";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SelectorRubro } from "@/components/selector-rubro";
-import { SelectorRegion } from "@/components/selector-region";
+import { ConfiguracionRegional } from "@/components/configuracion-regional";
 import { Interruptor } from "@/components/ui/interruptor";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
@@ -40,12 +40,13 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
               <Input id="direccion" name="direccion" defaultValue={tienda.direccion ?? ""} />
             </Campo>
           </div>
-          <Campo label="Ubicación" ayuda="Así te encuentran en Clasificados y Ofertas por departamento, provincia y distrito.">
-            <SelectorRegion
-              valor={{ dep: tienda.departamento ?? undefined, prov: tienda.provincia ?? undefined, dist: tienda.distrito ?? undefined }}
-              nombres={{ dep: "departamento", prov: "provincia", dist: "distrito" }}
-            />
-          </Campo>
+          <ConfiguracionRegional
+            paisInicial={tienda.pais}
+            monedaInicial={tienda.moneda}
+            departamento={tienda.departamento}
+            provincia={tienda.provincia}
+            distrito={tienda.distrito}
+          />
           <Interruptor
             name="enDirectorio"
             defaultChecked={tienda.enDirectorio}

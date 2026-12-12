@@ -109,6 +109,8 @@ export const tiendas = pgTable(
     logoUrl: text("logo_url"),
     whatsapp: text("whatsapp"),
     direccion: text("direccion"),
+    /** ISO 3166-1 alpha-2 country code ("PE", "CU"). See src/lib/countries.ts */
+    pais: text("pais").notNull().default("PE"),
     moneda: text("moneda").notNull().default("PEN"),
     /** Storefront color id (see features/theme); null keeps the default look. */
     color: text("color"),
@@ -312,6 +314,9 @@ export const ventas = pgTable(
     cuponId: uuid("cupon_id").references(() => cupones.id, { onDelete: "set null" }),
     /** Se conserva aunque el cupón se borre. */
     cuponCodigo: text("cupon_codigo"),
+    listaPrecioId: uuid("lista_precio_id").references(() => listasPrecios.id, { onDelete: "set null" }),
+    /** Preserved even if the price list is deleted. */
+    listaPrecioNombre: text("lista_precio_nombre"),
     usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
     anuladaAt: timestamp("anulada_at", { withTimezone: true }),
     anuladaPor: text("anulada_por").references(() => user.id, { onDelete: "set null" }),
@@ -344,6 +349,55 @@ export const ventaItems = pgTable(
     costoUnitario: numeric("costo_unitario", { precision: 12, scale: 2 }),
   },
   (t) => [index("venta_items_venta_idx").on(t.ventaId)],
+);
+
+/* -------------------------------------------------------------------------- */
+/*  Listas de precios diferenciadas (Minorista / Mayorista / Estatal)         */
+/* -------------------------------------------------------------------------- */
+
+export const tipoListaPrecio = pgEnum("tipo_lista_precio", ["minorista", "mayorista", "estatal"]);
+
+export const listasPrecios = pgTable(
+  "listas_precios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tiendaId: uuid("tienda_id")
+      .notNull()
+      .references(() => tiendas.id, { onDelete: "cascade" }),
+    nombre: text("nombre").notNull(),
+    tipo: tipoListaPrecio("tipo").notNull().default("mayorista"),
+    /** Optional store-wide percentage discount (0-100) when no variant override is set. */
+    descuentoPorcentaje: numeric("descuento_porcentaje", { precision: 5, scale: 2 }),
+    cantidadMinima: integer("cantidad_minima").notNull().default(1),
+    activa: boolean("activa").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("listas_precios_tienda_nombre_uq").on(t.tiendaId, t.nombre),
+    index("listas_precios_tienda_idx").on(t.tiendaId, t.activa),
+  ],
+);
+
+export const preciosVariante = pgTable(
+  "precios_variante",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tiendaId: uuid("tienda_id")
+      .notNull()
+      .references(() => tiendas.id, { onDelete: "cascade" }),
+    listaPrecioId: uuid("lista_precio_id")
+      .notNull()
+      .references(() => listasPrecios.id, { onDelete: "cascade" }),
+    varianteId: uuid("variante_id")
+      .notNull()
+      .references(() => variantes.id, { onDelete: "cascade" }),
+    precio: numeric("precio", { precision: 12, scale: 2 }).notNull(),
+    cantidadMinima: integer("cantidad_minima"),
+  },
+  (t) => [
+    uniqueIndex("precios_variante_lista_variante_uq").on(t.listaPrecioId, t.varianteId),
+    index("precios_variante_variante_idx").on(t.varianteId),
+  ],
 );
 
 /* -------------------------------------------------------------------------- */
