@@ -15,6 +15,8 @@ import {
   frenarRafagas,
 } from "@/lib/limites";
 import { CAMPO_TURNSTILE, verificarTurnstile } from "@/lib/turnstile";
+import { DEFAULT_COUNTRY, getCountryConfig, isValidCountry, isValidCurrencyForCountry } from "@/lib/countries";
+import { normalizeRegionForCountry } from "@/lib/locations";
 import { RUBROS, slugify } from "@/lib/utils";
 
 const esquemaTienda = z.object({
@@ -28,6 +30,11 @@ const esquemaTienda = z.object({
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Solo letras minúsculas, números y guiones"),
   rubro: z.enum(Object.keys(RUBROS) as [string, ...string[]]),
   whatsapp: z.string().trim().max(20).optional(),
+  pais: z.string().optional(),
+  moneda: z.string().optional(),
+  departamento: z.string().optional(),
+  provincia: z.string().optional(),
+  distrito: z.string().optional(),
 });
 
 export async function crearTienda(_: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
@@ -37,6 +44,11 @@ export async function crearTienda(_: EstadoAccion, datos: FormData): Promise<Est
     slug: datos.get("slug") || slugify(String(datos.get("nombre") ?? "")),
     rubro: datos.get("rubro"),
     whatsapp: datos.get("whatsapp") || undefined,
+    pais: datos.get("pais") || undefined,
+    moneda: datos.get("moneda") || undefined,
+    departamento: datos.get("departamento") || undefined,
+    provincia: datos.get("provincia") || undefined,
+    distrito: datos.get("distrito") || undefined,
   });
   if (!r.success) return { error: r.error.issues[0].message };
   if (SUBDOMINIOS_RESERVADOS.has(r.data.slug)) return { error: "Esa dirección está reservada, elige otra." };
@@ -67,11 +79,28 @@ export async function crearTienda(_: EstadoAccion, datos: FormData): Promise<Est
       };
     }
 
+    const pais = isValidCountry(r.data.pais) ? r.data.pais : DEFAULT_COUNTRY;
+    const moneda = isValidCurrencyForCountry(r.data.moneda, pais)
+      ? r.data.moneda!
+      : getCountryConfig(pais).defaultCurrency;
+    const region = normalizeRegionForCountry(pais, r.data.departamento, r.data.provincia, r.data.distrito);
+
     await db().transaction(async (tx) => {
       const venceEn = new Date(Date.now() + DIAS_PRUEBA * 24 * 60 * 60 * 1000);
       const [tienda] = await tx
         .insert(schema.tiendas)
-        .values({ ...r.data, estado: "prueba", planId: "basico", planVenceEn: venceEn })
+        .values({
+          nombre: r.data.nombre,
+          slug: r.data.slug,
+          rubro: r.data.rubro,
+          whatsapp: r.data.whatsapp?.replace(/\D/g, "") || null,
+          pais,
+          moneda,
+          ...region,
+          estado: "prueba",
+          planId: "basico",
+          planVenceEn: venceEn,
+        })
         .returning({ id: schema.tiendas.id });
       await tx.insert(schema.miembros).values({ tiendaId: tienda.id, usuarioId: usuario.id, rol: "dueno" });
     });

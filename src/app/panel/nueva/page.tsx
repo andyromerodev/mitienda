@@ -3,6 +3,7 @@ import { requireUsuario } from "@/lib/acceso";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SelectorRubro } from "@/components/selector-rubro";
+import { ConfiguracionRegional } from "@/components/configuracion-regional";
 import { Campo } from "@/components/campo";
 import { Formulario } from "@/components/formulario";
 import { TurnstileWidget } from "@/components/turnstile";
@@ -33,7 +34,8 @@ export default async function NuevaTienda() {
             <Campo label="Rubro" htmlFor="rubro">
               <SelectorRubro id="rubro" name="rubro" defaultValue="otro" />
             </Campo>
-            <Campo label="WhatsApp para pedidos" htmlFor="whatsapp" ayuda="Con código de país, ej. 51987654321">
+            <ConfiguracionRegional />
+            <Campo label="WhatsApp para pedidos" htmlFor="whatsapp" ayuda="Con código de país, ej. 51987654321 o 5351234567">
               <Input id="whatsapp" name="whatsapp" inputMode="tel" />
             </Campo>
             <TurnstileWidget />
