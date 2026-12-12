@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export default async function Productos({ params, searchParams }: PageProps<"/panel/[slug]/productos">) {
   const { slug } = await params;
   const { q } = (await searchParams) as { q?: string };
-  const { tienda } = await requireMiembro(slug);
+  const { tienda } = await requireMiembro(slug, ["dueno", "empleado", "almacen"]);
   const productos = await conTienda(tienda.id, (tx) => listarProductos(tx, { q }));
 
   return (

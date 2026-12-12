@@ -13,7 +13,7 @@ const { productos: p, variantes: v, stockVariantes: s, imagenesProducto: img, li
 
 export default async function PaginaCaja({ params }: PageProps<"/panel/[slug]/caja">) {
   const { slug } = await params;
-  const { tienda } = await requireMiembro(slug);
+  const { tienda } = await requireMiembro(slug, ["dueno", "empleado", "cajero"]);
 
   const [filas, listasFilas, overridesFilas] = await conTienda(tienda.id, async (tx) => {
     const f = await tx

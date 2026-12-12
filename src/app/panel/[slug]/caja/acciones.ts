@@ -27,7 +27,7 @@ export type ResultadoCobro = { ok: true; numero: number; total: string; repetida
 /** Registra una venta de mostrador pagada y descuenta el stock. Dueños y empleados. */
 export async function cobrarVenta(slug: string, entrada: z.input<typeof esquemaCobro>): Promise<ResultadoCobro> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug, ["dueno", "empleado", "cajero"]);
     if (!suscripcionVigente(tienda)) {
       return { ok: false, error: "Tu plan venció. Renuévalo con Yape para seguir registrando ventas." };
     }

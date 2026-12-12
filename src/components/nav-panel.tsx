@@ -3,20 +3,33 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { BadgePercent, Boxes, ChartColumn, CreditCard, LayoutDashboard, Loader2, Package, QrCode, Settings, ShoppingBag, Store, Tags, TicketPercent, Users } from "lucide-react";
+import { canAccessInventory, canAccessOrders, canAccessPOS, canManageCatalog, isOwner, type StoreRole } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
-export function NavPanel({ slug, esDueno, pedidosPendientes = 0 }: { slug: string; esDueno: boolean; pedidosPendientes?: number }) {
+export function NavPanel({
+  slug,
+  rol = "empleado",
+  pedidosPendientes = 0,
+}: {
+  slug: string;
+  rol?: StoreRole;
+  pedidosPendientes?: number;
+}) {
   const pathname = usePathname();
   const base = `/panel/${slug}`;
   const items = [
     { href: base, label: "Resumen", icon: LayoutDashboard, exacto: true },
-    { href: `${base}/caja`, label: "Caja", icon: Store },
-    { href: `${base}/pedidos`, label: "Pedidos", icon: ShoppingBag, contador: pedidosPendientes },
-    { href: `${base}/productos`, label: "Productos", icon: Package },
-    { href: `${base}/categorias`, label: "Categorías", icon: Tags },
-    { href: `${base}/inventario`, label: "Inventario", icon: Boxes },
-    { href: `${base}/compartir`, label: "Compartir", icon: QrCode },
-    ...(esDueno
+    ...(canAccessPOS(rol) ? [{ href: `${base}/caja`, label: "Caja", icon: Store }] : []),
+    ...(canAccessOrders(rol) ? [{ href: `${base}/pedidos`, label: "Pedidos", icon: ShoppingBag, contador: pedidosPendientes }] : []),
+    ...(canManageCatalog(rol)
+      ? [
+          { href: `${base}/productos`, label: "Productos", icon: Package },
+          { href: `${base}/categorias`, label: "Categorías", icon: Tags },
+        ]
+      : []),
+    ...(canAccessInventory(rol) ? [{ href: `${base}/inventario`, label: "Inventario", icon: Boxes }] : []),
+    ...(canManageCatalog(rol) ? [{ href: `${base}/compartir`, label: "Compartir", icon: QrCode }] : []),
+    ...(isOwner(rol)
       ? [
           { href: `${base}/reportes`, label: "Reportes", icon: ChartColumn },
           { href: `${base}/precios`, label: "Precios", icon: BadgePercent },

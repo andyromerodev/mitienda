@@ -2,9 +2,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /** Pestañas de la sección Reportes: ventas (lo que se cobró) y visitas (lo que pasa en la vitrina). */
-export function PestanasReportes({ slug, actual }: { slug: string; actual: "ventas" | "visitas" }) {
+export function PestanasReportes({ slug, actual }: { slug: string; actual: "ventas" | "gastos" | "visitas" }) {
   const pestanas = [
-    { id: "ventas", etiqueta: "Ventas", href: `/panel/${slug}/reportes` },
+    { id: "ventas", etiqueta: "Ventas y P&L", href: `/panel/${slug}/reportes` },
+    { id: "gastos", etiqueta: "Gastos operativos", href: `/panel/${slug}/reportes/gastos` },
     { id: "visitas", etiqueta: "Visitas a tu tienda", href: `/panel/${slug}/reportes/visitas` },
   ] as const;
   return (

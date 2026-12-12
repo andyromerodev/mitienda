@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, STORE_ROLES } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export default async function Equipo({ params }: PageProps<"/panel/[slug]/equipo
                   <p className="text-muted-foreground text-xs">{m.email}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={m.rol === "dueno" ? "default" : "secondary"}>{m.rol === "dueno" ? "Dueño" : "Empleado"}</Badge>
+                  <Badge variant={m.rol === "dueno" ? "default" : "secondary"}>{ROLE_LABELS[m.rol]}</Badge>
                   {m.id !== usuario.id && (
                     <Formulario
                       action={quitarMiembro.bind(null, slug, m.id)}
@@ -73,11 +74,12 @@ export default async function Equipo({ params }: PageProps<"/panel/[slug]/equipo
                 <Selector
                   id="rol"
                   name="rol"
-                  defaultValue="empleado"
-                  opciones={[
-                    { valor: "empleado", etiqueta: "Empleado", descripcion: "Vende y registra stock" },
-                    { valor: "dueno", etiqueta: "Dueño", descripcion: "Acceso total, incluye pagos y equipo" },
-                  ]}
+                  defaultValue="cajero"
+                  opciones={STORE_ROLES.map((r) => ({
+                    valor: r,
+                    etiqueta: ROLE_LABELS[r],
+                    descripcion: ROLE_DESCRIPTIONS[r],
+                  }))}
                 />
               </Campo>
             </div>

@@ -18,10 +18,10 @@ export default async function Reportes({ params, searchParams }: PageProps<"/pan
   const maxUnidades = Math.max(...masVendidos.map((x) => x.unidades), 1);
 
   const cifras = [
-    { titulo: "Ventas", valor: formatoMoneda(totales.ventas, m) },
-    { titulo: "Ganancia", valor: formatoMoneda(totales.ganancia, m), nota: totales.ventas > 0 ? `${margen}% de margen` : undefined },
-    { titulo: "N.º de ventas", valor: String(totales.pedidos) },
-    { titulo: "Ticket promedio", valor: formatoMoneda(totales.pedidos ? totales.ventas / totales.pedidos : 0, m) },
+    { titulo: "Ventas", valor: formatoMoneda(totales.ventas, m), nota: `${totales.pedidos} ${totales.pedidos === 1 ? "venta" : "ventas"}` },
+    { titulo: "Ganancia bruta", valor: formatoMoneda(totales.ganancia, m), nota: totales.ventas > 0 ? `${margen}% de margen` : undefined },
+    { titulo: "Gastos operativos", valor: formatoMoneda(totales.gastos, m) },
+    { titulo: "Ganancia neta (P&L)", valor: formatoMoneda(totales.gananciaNeta, m) },
   ];
 
   return (

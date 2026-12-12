@@ -26,6 +26,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { BarraInferior, ItemBoton, ItemEnlace, claseFilaHoja } from "@/components/barra-inferior";
 import { HojaInferior } from "@/components/ui/hoja-inferior";
+import { canAccessInventory, canAccessOrders, canAccessPOS, canManageCatalog, isOwner, type StoreRole } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,13 +36,13 @@ import { cn } from "@/lib/utils";
  */
 export function BarraPanel({
   slug,
-  esDueno,
+  rol = "empleado",
   esAdmin,
   urlVitrina,
   pedidosPendientes = 0,
 }: {
   slug: string;
-  esDueno: boolean;
+  rol?: StoreRole;
   esAdmin: boolean;
   urlVitrina: string;
   pedidosPendientes?: number;
@@ -55,30 +56,36 @@ export function BarraPanel({
 
   const principales = [
     { href: base, etiqueta: "Resumen", icono: LayoutDashboard, activo: pathname === base },
-    { href: `${base}/caja`, etiqueta: "Caja", icono: Store, activo: pathname.startsWith(`${base}/caja`) },
-    {
-      href: `${base}/pedidos`,
-      etiqueta: "Pedidos",
-      icono: ShoppingBag,
-      activo: pathname.startsWith(`${base}/pedidos`),
-      insignia: pedidosPendientes,
-    },
-    { href: `${base}/productos`, etiqueta: "Productos", icono: Package, activo: pathname.startsWith(`${base}/productos`) },
+    ...(canAccessPOS(rol) ? [{ href: `${base}/caja`, etiqueta: "Caja", icono: Store, activo: pathname.startsWith(`${base}/caja`) }] : []),
+    ...(canAccessOrders(rol)
+      ? [
+          {
+            href: `${base}/pedidos`,
+            etiqueta: "Pedidos",
+            icono: ShoppingBag,
+            activo: pathname.startsWith(`${base}/pedidos`),
+            insignia: pedidosPendientes,
+          },
+        ]
+      : []),
+    ...(canManageCatalog(rol)
+      ? [{ href: `${base}/productos`, etiqueta: "Productos", icono: Package, activo: pathname.startsWith(`${base}/productos`) }]
+      : []),
   ];
   const secundarios = [
-    { href: `${base}/categorias`, etiqueta: "Categorías", icono: Tags },
-    { href: `${base}/inventario`, etiqueta: "Inventario", icono: Boxes },
-    { href: `${base}/compartir`, etiqueta: "Compartir tienda", icono: QrCode },
-    ...(esDueno
-    ? [
-        { href: `${base}/reportes`, etiqueta: "Reportes", icono: ChartColumn },
-        { href: `${base}/precios`, etiqueta: "Precios", icono: BadgePercent },
-        { href: `${base}/cupones`, etiqueta: "Cupones", icono: TicketPercent },
-        { href: `${base}/equipo`, etiqueta: "Equipo", icono: Users },
-        { href: `${base}/suscripcion`, etiqueta: "Suscripción", icono: CreditCard },
-        { href: `${base}/ajustes`, etiqueta: "Ajustes", icono: Settings },
-      ]
-    : []),
+    ...(canManageCatalog(rol) ? [{ href: `${base}/categorias`, etiqueta: "Categorías", icono: Tags }] : []),
+    ...(canAccessInventory(rol) ? [{ href: `${base}/inventario`, etiqueta: "Inventario", icono: Boxes }] : []),
+    ...(canManageCatalog(rol) ? [{ href: `${base}/compartir`, etiqueta: "Compartir tienda", icono: QrCode }] : []),
+    ...(isOwner(rol)
+      ? [
+          { href: `${base}/reportes`, etiqueta: "Reportes", icono: ChartColumn },
+          { href: `${base}/precios`, etiqueta: "Precios", icono: BadgePercent },
+          { href: `${base}/cupones`, etiqueta: "Cupones", icono: TicketPercent },
+          { href: `${base}/equipo`, etiqueta: "Equipo", icono: Users },
+          { href: `${base}/suscripcion`, etiqueta: "Suscripción", icono: CreditCard },
+          { href: `${base}/ajustes`, etiqueta: "Ajustes", icono: Settings },
+        ]
+      : []),
   ];
   const masActivo = secundarios.some((s) => pathname.startsWith(s.href));
 

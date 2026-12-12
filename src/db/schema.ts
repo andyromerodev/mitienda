@@ -86,7 +86,7 @@ export const verification = pgTable("verification", {
 /* -------------------------------------------------------------------------- */
 
 export const estadoTienda = pgEnum("estado_tienda", ["prueba", "activa", "vencida", "suspendida"]);
-export const rolMiembro = pgEnum("rol_miembro", ["dueno", "empleado"]);
+export const rolMiembro = pgEnum("rol_miembro", ["dueno", "empleado", "cajero", "almacen"]);
 
 export const planes = pgTable("planes", {
   id: text("id").primaryKey(), // "basico", "pro", ...
@@ -438,6 +438,27 @@ export const cupones = pgTable(
     uniqueIndex("cupones_tienda_codigo_uq").on(t.tiendaId, t.codigo),
     check("cupones_valor_ck", sql`${t.valor} > 0 AND (${t.tipo} <> 'porcentaje' OR ${t.valor} <= 100)`),
   ],
+);
+
+/* -------------------------------------------------------------------------- */
+/*  Gastos operativos (para cálculo de P&L / ganancia neta)                   */
+/* -------------------------------------------------------------------------- */
+
+export const gastosOperativos = pgTable(
+  "gastos_operativos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tiendaId: uuid("tienda_id")
+      .notNull()
+      .references(() => tiendas.id, { onDelete: "cascade" }),
+    categoria: text("categoria").notNull().default("otro"),
+    descripcion: text("descripcion").notNull(),
+    monto: numeric("monto", { precision: 12, scale: 2 }).notNull(),
+    fecha: date("fecha").notNull(),
+    usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("gastos_tienda_fecha_idx").on(t.tiendaId, t.fecha)],
 );
 
 /* -------------------------------------------------------------------------- */

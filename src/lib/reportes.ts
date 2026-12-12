@@ -38,7 +38,7 @@ export type ProductoVendido = {
 
 export type Reporte = {
   serie: PuntoVentas[];
-  totales: { ventas: number; ganancia: number; pedidos: number };
+  totales: { ventas: number; ganancia: number; gastos: number; gananciaNeta: number; pedidos: number };
   masVendidos: ProductoVendido[];
   /** Unidades vendidas sin costo registrado: su ganancia no se pudo calcular. */
   unidadesSinCosto: number;
@@ -112,11 +112,20 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
        limit 10
     `);
 
+    const { rows: [gastoFila] } = await tx.execute<{ gastos: number }>(sql`
+      select coalesce(sum(monto), 0)::float8 as gastos
+        from gastos_operativos
+       where tienda_id = ${tiendaId}
+         and fecha >= (date_trunc(${u}, now() at time zone 'America/Lima') - ${atras} * ${paso})::date
+    `);
+    const gastos = gastoFila?.gastos ?? 0;
+
     // Cada venta cae en una sola cubeta, así que sumar pedidos por cubeta no duplica.
-    const totales = serie.reduce(
+    const baseTotales = serie.reduce(
       (t, p) => ({ ventas: t.ventas + p.ventas, ganancia: t.ganancia + p.ganancia, pedidos: t.pedidos + p.pedidos }),
       { ventas: 0, ganancia: 0, pedidos: 0 },
     );
+    const totales = { ...baseTotales, gastos, gananciaNeta: baseTotales.ganancia - gastos };
 
     return {
       serie: serie.map(({ sinCosto: _, ...p }) => p),

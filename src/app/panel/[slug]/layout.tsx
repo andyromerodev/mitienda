@@ -29,7 +29,7 @@ export default async function TiendaLayout({ children, params }: LayoutProps<"/p
             <span className="sr-only"> (se abre en otra pestaña)</span>
           </a>
         </div>
-        <NavPanel slug={slug} esDueno={rol === "dueno"} pedidosPendientes={pedidosPendientes} />
+        <NavPanel slug={slug} rol={rol} pedidosPendientes={pedidosPendientes} />
       </aside>
       <div className="min-w-0 flex-1 space-y-4">
         {!vigente && (
@@ -53,7 +53,7 @@ export default async function TiendaLayout({ children, params }: LayoutProps<"/p
       </div>
       <BarraPanel
         slug={slug}
-        esDueno={rol === "dueno"}
+        rol={rol}
         esAdmin={Boolean(usuario.esAdmin)}
         urlVitrina={urlTienda(tienda.slug)}
         pedidosPendientes={pedidosPendientes}

@@ -18,7 +18,7 @@ const etiquetaTipo = {
 
 export default async function Inventario({ params }: PageProps<"/panel/[slug]/inventario">) {
   const { slug } = await params;
-  const { tienda } = await requireMiembro(slug);
+  const { tienda } = await requireMiembro(slug, ["dueno", "empleado", "almacen"]);
 
   // Datos de la tienda (con RLS) y nombres de usuario (fuera de RLS) en paralelo.
   const [{ bajos, movimientos }, usuarios] = await Promise.all([

@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, db, schema } from "@/db";
 import { findShopColor } from "@/features/theme/domain/shop-color";
 import { requireMiembro } from "@/lib/acceso";
+import { STORE_ROLES, type StoreRole } from "@/lib/rbac";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { BUCKET_COMPROBANTES, subirObjeto, validarImagen } from "@/lib/storage";
 import { getCountryConfig, isValidCountry, isValidCurrencyForCountry } from "@/lib/countries";
@@ -18,7 +19,8 @@ export async function agregarEmpleado(slug: string, _: EstadoAccion, datos: Form
   try {
     const { tienda } = await requireMiembro(slug, ["dueno"]);
     const email = z.email("Correo no válido").parse(String(datos.get("email") ?? "").trim().toLowerCase());
-    const rol = datos.get("rol") === "dueno" ? "dueno" : "empleado";
+    const rawRol = String(datos.get("rol") ?? "empleado");
+    const rol: StoreRole = (STORE_ROLES as readonly string[]).includes(rawRol) ? (rawRol as StoreRole) : "empleado";
 
     const [usuario] = await db().select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email));
     if (!usuario) return { error: "Esa persona aún no tiene cuenta. Pídele que se registre primero con ese correo." };
@@ -29,8 +31,8 @@ export async function agregarEmpleado(slug: string, _: EstadoAccion, datos: Form
         const [{ total }] = await db()
           .select({ total: count() })
           .from(schema.miembros)
-          .where(and(eq(schema.miembros.tiendaId, tienda.id), eq(schema.miembros.rol, "empleado")));
-        if (rol === "empleado" && total >= plan.maxEmpleados) {
+          .where(and(eq(schema.miembros.tiendaId, tienda.id), ne(schema.miembros.rol, "dueno")));
+        if (rol !== "dueno" && total >= plan.maxEmpleados) {
           return { error: `Tu plan ${plan.nombre} permite ${plan.maxEmpleados} empleado(s).` };
         }
       }
