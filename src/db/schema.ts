@@ -274,12 +274,17 @@ export const movimientosInventario = pgTable(
     costoUnitario: numeric("costo_unitario", { precision: 12, scale: 2 }),
     nota: text("nota"),
     ventaId: uuid("venta_id"),
+    /** Client-generated UUID for idempotent offline sync. */
+    clientMutationId: uuid("client_mutation_id"),
     usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("movimientos_variante_idx").on(t.varianteId),
     index("movimientos_tienda_fecha_idx").on(t.tiendaId, t.createdAt),
+    uniqueIndex("movimientos_tienda_mutation_uq")
+      .on(t.tiendaId, t.clientMutationId)
+      .where(sql`${t.clientMutationId} is not null`),
   ],
 );
 

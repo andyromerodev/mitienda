@@ -160,6 +160,8 @@ export type DatosVenta = {
   direccion?: string | null;
   nota?: string | null;
   listaPrecioId?: string | null;
+  /** Allows offline sync to record already-completed physical sales even if concurrent stock went negative. */
+  allowNegativeStock?: boolean;
 };
 
 /**
@@ -180,7 +182,7 @@ export async function crearVenta(tx: Tx, d: DatosVenta): Promise<{ id: string; n
   );
   const inactiva = items.find((i) => !datos.get(i.varianteId)!.activa);
   if (inactiva) throw new Error(`${descripcionVariante(datos.get(inactiva.varianteId)!)} no está disponible.`);
-  if (estado === "pagada") await validarStock(tx, items, datos);
+  if (estado === "pagada" && !d.allowNegativeStock) await validarStock(tx, items, datos);
 
   let listaActiva: PriceListRule | null = null;
   let overrides = new Map<string, VariantPriceOverride>();
