@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ImageOff, MapPin, Search, Store, Tag } from "lucide-react";
 import type { Filtros, ProductoDirectorio, TiendaDirectorio } from "@/lib/directorio";
 import { urlTienda } from "@/lib/dominio";
-import { ubicacionCorta } from "@/lib/ubigeo";
+import { shortLocationForCountry } from "@/lib/locations";
 import { RUBROS, type Rubro, cn, formatoFecha, formatoMoneda, nombreRubro } from "@/lib/utils";
 import { IconoRubro } from "@/components/directorio/iconos-rubro";
 import { FiltroRegion } from "@/components/directorio/filtro-region";
@@ -82,7 +82,7 @@ function Chip({ href, activo, children }: { href: string; activo: boolean; child
 /* Tarjetas --------------------------------------------------------------- */
 
 export function TarjetaProducto({ p }: { p: ProductoDirectorio }) {
-  const ubicacion = ubicacionCorta(p);
+  const ubicacion = shortLocationForCountry(p.pais, p);
   const variasPrecios = p.precio_min !== p.precio_max;
   return (
     <a href={`${urlTienda(p.tienda_slug)}/p/${p.slug}`} className="group flex flex-col gap-2">
@@ -103,13 +103,15 @@ export function TarjetaProducto({ p }: { p: ProductoDirectorio }) {
             <span className="rounded-md bg-amber-400 px-1.5 py-0.5 text-xs font-semibold text-black">{p.promo}</span>
           )}
         </div>
-        {p.stock <= 0 && (
+        {p.mostrar_stock_publico && p.stock != null && p.stock <= 0 && (
           <span className="bg-background/90 absolute right-2 bottom-2 rounded-md px-1.5 py-0.5 text-xs font-medium">Agotado</span>
         )}
       </div>
       <div className="min-w-0 space-y-0.5">
         <p className="line-clamp-2 text-sm leading-snug font-medium">{p.nombre}</p>
-        {p.oferta != null ? (
+        {!p.mostrar_precio_publico ? (
+          <p className="text-muted-foreground text-xs font-medium">Consultar precio</p>
+        ) : p.oferta != null ? (
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="font-semibold text-red-600 dark:text-red-400">{formatoMoneda(p.oferta, p.moneda)}</span>
             {p.antes && <span className="text-muted-foreground text-xs line-through">{formatoMoneda(p.antes, p.moneda)}</span>}
@@ -141,7 +143,7 @@ export function TarjetaProducto({ p }: { p: ProductoDirectorio }) {
 }
 
 export function TarjetaTienda({ t }: { t: TiendaDirectorio }) {
-  const ubicacion = ubicacionCorta(t);
+  const ubicacion = shortLocationForCountry(t.pais, t);
   const fotos = (t.fotos ?? []).slice(0, 3);
   return (
     <a

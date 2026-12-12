@@ -181,6 +181,12 @@ export const productos = pgTable(
     /** Atributos libres del producto: {"compatible_con": "Honda CG 125", "material": "acero"} */
     atributos: jsonb("atributos").$type<Record<string, string>>().notNull().default({}),
     publicado: boolean("publicado").notNull().default(true),
+    /** Whether the product appears in the public directory (/clasificados). */
+    visibleEnBuscador: boolean("visible_en_buscador").notNull().default(true),
+    /** Whether price is shown in the public directory; false shows "Consultar precio". */
+    mostrarPrecioPublico: boolean("mostrar_precio_publico").notNull().default(true),
+    /** Whether stock availability is exposed in the public directory. */
+    mostrarStockPublico: boolean("mostrar_stock_publico").notNull().default(true),
     /** Etiqueta de la promoción ("2x1", "Liquidación"). Opcional. */
     promo: text("promo"),
     /** Hasta cuándo valen los precios de oferta de sus variantes. null = sin fecha de fin. */

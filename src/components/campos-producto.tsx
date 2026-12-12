@@ -15,6 +15,9 @@ type Props = {
     categoria?: string | null;
     atributos?: Record<string, string>;
     publicado?: boolean;
+    visibleEnBuscador?: boolean;
+    mostrarPrecioPublico?: boolean;
+    mostrarStockPublico?: boolean;
     promo?: string | null;
     ofertaHasta?: Date | null;
   };
@@ -73,6 +76,30 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
       <Interruptor name="publicado" defaultChecked={valores.publicado ?? true} descripcion="Apágalo para ocultarlo mientras lo preparas.">
         Mostrar en la vitrina
       </Interruptor>
+      <div className="space-y-3 rounded-lg border p-3">
+        <p className="text-sm font-medium">Visibilidad en el buscador público (Clasificados)</p>
+        <Interruptor
+          name="visibleEnBuscador"
+          defaultChecked={valores.visibleEnBuscador ?? true}
+          descripcion="Si lo apagas, el producto solo será visible dentro de tu tienda."
+        >
+          Aparecer en Clasificados
+        </Interruptor>
+        <Interruptor
+          name="mostrarPrecioPublico"
+          defaultChecked={valores.mostrarPrecioPublico ?? true}
+          descripcion="Si lo apagas, el buscador mostrará «Consultar precio»."
+        >
+          Mostrar precio en el buscador
+        </Interruptor>
+        <Interruptor
+          name="mostrarStockPublico"
+          defaultChecked={valores.mostrarStockPublico ?? true}
+          descripcion="Si lo apagas, no se mostrará disponibilidad ni «Agotado» en el buscador."
+        >
+          Mostrar disponibilidad de stock
+        </Interruptor>
+      </div>
     </>
   );
 }

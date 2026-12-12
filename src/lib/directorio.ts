@@ -105,6 +105,7 @@ export type TiendaDirectorio = {
   rubro: string;
   descripcion: string | null;
   logo_url: string | null;
+  pais: string;
   departamento: string | null;
   provincia: string | null;
   distrito: string | null;
@@ -118,7 +119,7 @@ export function buscarTiendas(f: Filtros) {
       const w = filtrosTienda(f);
       if (f.q) w.push(sql`(t.nombre ilike ${`%${f.q}%`} or t.descripcion ilike ${`%${f.q}%`})`);
       const r = await tx.execute(sql`
-        select t.slug, t.nombre, t.rubro, t.descripcion, t.logo_url, t.departamento, t.provincia, t.distrito,
+        select t.slug, t.nombre, t.rubro, t.descripcion, t.logo_url, t.pais, t.departamento, t.provincia, t.distrito,
                (select count(*) from productos p where p.tienda_id = t.id)::int as productos,
                (select array_agg(x.url) from (
                   select (select i.url from imagenes_producto i where i.producto_id = p.id order by i.orden limit 1) as url
@@ -146,10 +147,13 @@ export type ProductoDirectorio = {
   oferta_hasta: Date | string | null;
   tienda_slug: string;
   tienda_nombre: string;
+  pais: string;
   moneda: string;
   departamento: string | null;
   provincia: string | null;
   distrito: string | null;
+  mostrar_precio_publico: boolean;
+  mostrar_stock_publico: boolean;
   precio_min: string | null;
   precio_max: string | null;
   /** Precio de oferta vigente más bajo (null si no está en oferta) */
@@ -157,7 +161,7 @@ export type ProductoDirectorio = {
   /** Precio normal de la variante con la mejor oferta */
   antes: string | null;
   descuento: number | null;
-  stock: number;
+  stock: number | null;
   imagen: string | null;
 };
 
@@ -168,19 +172,26 @@ export type ProductoDirectorio = {
 export function buscarProductos(f: Filtros, soloOfertas = false) {
   return memo(`productos:${soloOfertas}:${JSON.stringify(f)}`, () =>
     conPublico(async (tx) => {
-      const w = filtrosTienda(f);
+      const w = [...filtrosTienda(f), sql`p.visible_en_buscador = true`];
       if (f.q) {
         const q = `%${f.q}%`;
         w.push(sql`(p.nombre ilike ${q} or p.marca ilike ${q} or t.nombre ilike ${q})`);
       }
-      if (soloOfertas) w.push(sql`pr.oferta is not null`);
+      if (soloOfertas) w.push(sql`p.mostrar_precio_publico = true and pr.oferta is not null`);
       const r = await tx.execute(sql`
         select p.id, p.nombre, p.slug, p.marca, p.promo, p.oferta_hasta,
-               t.slug as tienda_slug, t.nombre as tienda_nombre, t.moneda, t.departamento, t.provincia, t.distrito,
-               pr.precio_min, pr.precio_max, pr.oferta, pr.antes, pr.descuento,
-               (select coalesce(sum(m.cantidad), 0)::int
-                  from movimientos_inventario m join variantes v on v.id = m.variante_id
-                 where v.producto_id = p.id) as stock,
+               p.mostrar_precio_publico, p.mostrar_stock_publico,
+               t.slug as tienda_slug, t.nombre as tienda_nombre, t.pais, t.moneda, t.departamento, t.provincia, t.distrito,
+               case when p.mostrar_precio_publico then pr.precio_min else null end as precio_min,
+               case when p.mostrar_precio_publico then pr.precio_max else null end as precio_max,
+               case when p.mostrar_precio_publico then pr.oferta else null end as oferta,
+               case when p.mostrar_precio_publico then pr.antes else null end as antes,
+               case when p.mostrar_precio_publico then pr.descuento else null end as descuento,
+               case when p.mostrar_stock_publico then (
+                 select coalesce(sum(m.cantidad), 0)::int
+                   from movimientos_inventario m join variantes v on v.id = m.variante_id
+                  where v.producto_id = p.id
+               ) else null end as stock,
                (select i.url from imagenes_producto i where i.producto_id = p.id order by i.orden limit 1) as imagen
           from productos p
           join tiendas t on t.id = p.tienda_id

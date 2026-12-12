@@ -25,6 +25,9 @@ const esquemaProducto = z.object({
   categoria: texto(80),
   atributos: z.string().optional().transform(parseAtributos),
   publicado: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+  visibleEnBuscador: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+  mostrarPrecioPublico: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+  mostrarStockPublico: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   promo: texto(30),
   // "2026-12-31" -> fin de ese día en hora de Lima (UTC-5).
   ofertaHasta: z.preprocess(
@@ -130,6 +133,9 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
           categoriaId: await categoriaId(tx, tienda.id, p.data.categoria),
           atributos: p.data.atributos,
           publicado: p.data.publicado,
+          visibleEnBuscador: p.data.visibleEnBuscador,
+          mostrarPrecioPublico: p.data.mostrarPrecioPublico,
+          mostrarStockPublico: p.data.mostrarStockPublico,
           promo: p.data.promo,
           ofertaHasta: p.data.ofertaHasta,
         })
@@ -190,6 +196,9 @@ export async function actualizarProducto(slug: string, productoId: string, _: Es
           categoriaId: await categoriaId(tx, tienda.id, p.data.categoria),
           atributos: p.data.atributos,
           publicado: p.data.publicado,
+          visibleEnBuscador: p.data.visibleEnBuscador,
+          mostrarPrecioPublico: p.data.mostrarPrecioPublico,
+          mostrarStockPublico: p.data.mostrarStockPublico,
           promo: p.data.promo ?? null,
           ofertaHasta: p.data.ofertaHasta ?? null,
           updatedAt: new Date(),
