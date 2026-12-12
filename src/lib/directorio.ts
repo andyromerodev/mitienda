@@ -1,46 +1,12 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import { conPublico } from "@/db";
-import { RUBROS } from "@/lib/utils";
-import { codigoValido } from "@/lib/ubigeo";
+import { leerFiltros, type Filtros } from "@/lib/directorio-filtros";
+
+export { leerFiltros, type Filtros };
 
 /** Resultados por página en Clasificados y Ofertas. */
 export const POR_PAGINA = 24;
-/** Página máxima que se atiende: evita OFFSET enormes sobre Neon. */
-const MAX_PAGINA = 50;
-
-export type Filtros = {
-  rubro?: string;
-  dep?: string;
-  prov?: string;
-  dist?: string;
-  q?: string;
-  pag: number;
-};
-
-type Parametros = Record<string, string | string[] | undefined>;
-
-const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
-
-/** Lee y limpia los filtros de la URL. Lo que no es válido se ignora. */
-export function leerFiltros(p: Parametros): Filtros {
-  const rubro = uno(p.rubro);
-  let dep = uno(p.dep);
-  let prov = uno(p.prov);
-  let dist = uno(p.dist);
-  if (!codigoValido(dep, 2)) dep = prov = dist = undefined;
-  if (!codigoValido(prov, 4) || !prov?.startsWith(dep ?? "-")) prov = dist = undefined;
-  if (!codigoValido(dist, 6) || !dist?.startsWith(prov ?? "-")) dist = undefined;
-  const pag = Math.min(MAX_PAGINA, Math.max(1, Number.parseInt(uno(p.pag) ?? "1", 10) || 1));
-  return {
-    rubro: rubro && rubro in RUBROS ? rubro : undefined,
-    dep,
-    prov,
-    dist,
-    q: uno(p.q)?.slice(0, 80),
-    pag,
-  };
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Caché en memoria del isolate. En workers.dev no hay caché de borde, así    */
@@ -71,6 +37,7 @@ function memo<T>(clave: string, cargar: () => Promise<T>): Promise<T> {
 /** Filtros sobre la tienda `t`. Solo cuentan tiendas con al menos un producto publicado (RLS). */
 function filtrosTienda(f: Filtros): SQL[] {
   const w: SQL[] = [sql`exists (select 1 from productos p0 where p0.tienda_id = t.id)`];
+  if (f.pais) w.push(sql`t.pais = ${f.pais}`);
   if (f.rubro) w.push(sql`t.rubro = ${f.rubro}`);
   if (f.dist) w.push(sql`t.distrito = ${f.dist}`);
   else if (f.prov) w.push(sql`t.provincia = ${f.prov}`);
@@ -87,7 +54,7 @@ function filas<T>(r: unknown): T[] {
 /** Cantidad de tiendas por rubro (con los filtros de región), para los chips. */
 export function contarPorRubro(f: Filtros) {
   const sinRubro = { ...f, rubro: undefined };
-  return memo(`rubros:${f.dep}:${f.prov}:${f.dist}`, () =>
+  return memo(`rubros:${f.pais}:${f.dep}:${f.prov}:${f.dist}`, () =>
     conPublico(async (tx) => {
       const r = await tx.execute(sql`
         select t.rubro, count(*)::int as total

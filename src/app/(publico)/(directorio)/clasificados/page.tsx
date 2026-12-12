@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Package, Store } from "lucide-react";
+import { getCountryConfig } from "@/lib/countries";
 import { buscarProductos, buscarTiendas, contarPorRubro, leerFiltros } from "@/lib/directorio";
-import { nombreLugar } from "@/lib/ubigeo";
+import { locationName } from "@/lib/locations";
 import { cn, nombreRubro } from "@/lib/utils";
 import {
   BarraFiltros,
@@ -19,11 +20,11 @@ const RUTA = "/clasificados";
 
 export async function generateMetadata({ searchParams }: PageProps<"/clasificados">): Promise<Metadata> {
   const f = leerFiltros(await searchParams);
-  const lugar = nombreLugar(f.dist ?? f.prov ?? f.dep);
+  const lugar = locationName(f.pais, f.dist ?? f.prov ?? f.dep) ?? (f.pais ? getCountryConfig(f.pais).name : null);
   const que = f.rubro ? nombreRubro(f.rubro) : "Tiendas y productos";
   return {
-    title: `Clasificados: ${que}${lugar ? ` en ${lugar}` : " en todo el Perú"}`,
-    description: "Encuentra tiendas y productos de negocios de todo el Perú por rubro y por región. Pide directo por WhatsApp.",
+    title: `Clasificados: ${que}${lugar ? ` en ${lugar}` : ""}`,
+    description: "Encuentra tiendas y productos por rubro, país y región. Pide directo por WhatsApp.",
   };
 }
 
@@ -37,7 +38,7 @@ export default async function Clasificados({ searchParams }: PageProps<"/clasifi
     contarPorRubro(f),
     vista === "productos" ? buscarProductos(f) : buscarTiendas(f),
   ]);
-  const lugar = nombreLugar(f.dist ?? f.prov ?? f.dep);
+  const lugar = locationName(f.pais, f.dist ?? f.prov ?? f.dep) ?? (f.pais ? getCountryConfig(f.pais).name : null);
   const totalTiendas = Object.values(conteos).reduce((a, b) => a + b, 0);
 
   return (
@@ -45,7 +46,7 @@ export default async function Clasificados({ searchParams }: PageProps<"/clasifi
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Clasificados</h1>
         <p className="text-muted-foreground text-sm sm:text-base">
-          {totalTiendas} {totalTiendas === 1 ? "tienda" : "tiendas"} {lugar ? `en ${lugar}` : "de todo el Perú"}. Elige un rubro o tu zona y pide
+          {totalTiendas} {totalTiendas === 1 ? "tienda" : "tiendas"} {lugar ? `en ${lugar}` : "disponibles"}. Elige un rubro o tu zona y pide
           directo por WhatsApp.
         </p>
       </div>

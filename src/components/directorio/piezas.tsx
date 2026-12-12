@@ -13,7 +13,7 @@ type Extra = Record<string, string | undefined>;
 
 /** URL con los filtros actuales más los cambios; cualquier cambio vuelve a la página 1. */
 export function enlace(ruta: string, f: Filtros, cambios: Partial<Record<keyof Filtros | "vista", string | number | undefined>> = {}, extra: Extra = {}) {
-  const base: Record<string, string | number | undefined> = { ...extra, q: f.q, rubro: f.rubro, dep: f.dep, prov: f.prov, dist: f.dist };
+  const base: Record<string, string | number | undefined> = { ...extra, pais: f.pais, q: f.q, rubro: f.rubro, dep: f.dep, prov: f.prov, dist: f.dist };
   const todo = { ...base, ...cambios };
   if (!("pag" in cambios)) delete todo.pag;
   const p = new URLSearchParams();
@@ -28,13 +28,13 @@ export function BarraFiltros({ ruta, f, placeholder, extra = {} }: { ruta: strin
   return (
     <div className="space-y-2">
       <Form action={ruta} className="relative">
-        {Object.entries({ ...extra, rubro: f.rubro, dep: f.dep, prov: f.prov, dist: f.dist }).map(([k, v]) =>
+        {Object.entries({ ...extra, pais: f.pais, rubro: f.rubro, dep: f.dep, prov: f.prov, dist: f.dist }).map(([k, v]) =>
           v ? <input key={k} type="hidden" name={k} value={v} /> : null,
         )}
         <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         <Input name="q" type="search" defaultValue={f.q} placeholder={placeholder} className="h-11 pl-9 text-base" aria-label="Buscar" />
       </Form>
-      <FiltroRegion dep={f.dep} prov={f.prov} dist={f.dist} />
+      <FiltroRegion pais={f.pais} dep={f.dep} prov={f.prov} dist={f.dist} />
     </div>
   );
 }

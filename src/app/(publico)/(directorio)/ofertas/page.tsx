@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { getCountryConfig } from "@/lib/countries";
 import { buscarProductos, leerFiltros } from "@/lib/directorio";
-import { nombreLugar } from "@/lib/ubigeo";
+import { locationName } from "@/lib/locations";
 import { nombreRubro } from "@/lib/utils";
 import { BarraFiltros, ChipsRubro, Paginacion, SinResultados, TarjetaProducto, enlace, hayFiltros } from "@/components/directorio/piezas";
 
@@ -8,24 +9,24 @@ const RUTA = "/ofertas";
 
 export async function generateMetadata({ searchParams }: PageProps<"/ofertas">): Promise<Metadata> {
   const f = leerFiltros(await searchParams);
-  const lugar = nombreLugar(f.dist ?? f.prov ?? f.dep);
+  const lugar = locationName(f.pais, f.dist ?? f.prov ?? f.dep) ?? (f.pais ? getCountryConfig(f.pais).name : null);
   return {
     title: `Ofertas y promos${f.rubro ? ` de ${nombreRubro(f.rubro)}` : ""}${lugar ? ` en ${lugar}` : ""}`,
-    description: "Descuentos y promociones de tiendas de todo el Perú, ordenados por mayor descuento.",
+    description: "Descuentos y promociones de tiendas por país y región, ordenados por mayor descuento.",
   };
 }
 
 export default async function Ofertas({ searchParams }: PageProps<"/ofertas">) {
   const f = leerFiltros(await searchParams);
   const { lista, hayMas } = await buscarProductos(f, true);
-  const lugar = nombreLugar(f.dist ?? f.prov ?? f.dep);
+  const lugar = locationName(f.pais, f.dist ?? f.prov ?? f.dep) ?? (f.pais ? getCountryConfig(f.pais).name : null);
 
   return (
     <div className="space-y-5">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Ofertas y promos</h1>
         <p className="text-muted-foreground text-sm sm:text-base">
-          Los mejores descuentos de las tiendas {lugar ? `de ${lugar}` : "de todo el Perú"}, del mayor al menor.
+          Los mejores descuentos de las tiendas {lugar ? `de ${lugar}` : "disponibles"}, del mayor al menor.
         </p>
       </div>
 
