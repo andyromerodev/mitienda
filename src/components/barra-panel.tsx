@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BadgePercent,
   Boxes,
   ChartColumn,
   CreditCard,
@@ -71,6 +72,7 @@ export function BarraPanel({
     ...(esDueno
     ? [
         { href: `${base}/reportes`, etiqueta: "Reportes", icono: ChartColumn },
+        { href: `${base}/precios`, etiqueta: "Precios", icono: BadgePercent },
         { href: `${base}/cupones`, etiqueta: "Cupones", icono: TicketPercent },
         { href: `${base}/equipo`, etiqueta: "Equipo", icono: Users },
         { href: `${base}/suscripcion`, etiqueta: "Suscripción", icono: CreditCard },

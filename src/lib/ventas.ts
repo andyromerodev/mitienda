@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "@/db";
+import { resolveEffectivePrice, type PriceListRule, type VariantPriceOverride } from "@/features/pricing/domain/price-list";
 
 /*
  * Lógica de ventas compartida por la caja (mostrador) y los pedidos por WhatsApp.
@@ -14,7 +15,7 @@ import { schema, type Tx } from "@/db";
  * - ventas.total = suma de cantidad * precio_unitario de sus items.
  */
 
-const { ventas, ventaItems, variantes, productos, movimientosInventario } = schema;
+const { ventas, ventaItems, variantes, productos, movimientosInventario, listasPrecios, preciosVariante } = schema;
 
 /**
  * Precio que se cobra: el de oferta si está vigente (misma regla que la vitrina:
@@ -158,6 +159,7 @@ export type DatosVenta = {
   entrega?: string | null;
   direccion?: string | null;
   nota?: string | null;
+  listaPrecioId?: string | null;
 };
 
 /**
@@ -180,9 +182,45 @@ export async function crearVenta(tx: Tx, d: DatosVenta): Promise<{ id: string; n
   if (inactiva) throw new Error(`${descripcionVariante(datos.get(inactiva.varianteId)!)} no está disponible.`);
   if (estado === "pagada") await validarStock(tx, items, datos);
 
+  let listaActiva: PriceListRule | null = null;
+  let overrides = new Map<string, VariantPriceOverride>();
+  if (d.listaPrecioId) {
+    const [lp] = await tx
+      .select()
+      .from(listasPrecios)
+      .where(and(eq(listasPrecios.id, d.listaPrecioId), eq(listasPrecios.activa, true)));
+    if (lp) {
+      listaActiva = {
+        id: lp.id,
+        nombre: lp.nombre,
+        tipo: lp.tipo,
+        descuentoPorcentaje: lp.descuentoPorcentaje != null ? Number(lp.descuentoPorcentaje) : null,
+        cantidadMinima: lp.cantidadMinima,
+        activa: lp.activa,
+      };
+      const rows = await tx
+        .select()
+        .from(preciosVariante)
+        .where(and(eq(preciosVariante.listaPrecioId, lp.id), inArray(preciosVariante.varianteId, items.map((i) => i.varianteId))));
+      overrides = new Map(
+        rows.map((r) => [
+          r.varianteId,
+          { listaPrecioId: r.listaPrecioId, varianteId: r.varianteId, precio: Number(r.precio), cantidadMinima: r.cantidadMinima },
+        ]),
+      );
+    }
+  }
+
   const lineas = items.map((i) => {
     const v = datos.get(i.varianteId)!;
-    return { ...i, descripcion: descripcionVariante(v), precio: precioDeVenta(v), costo: v.costo };
+    const resolved = resolveEffectivePrice({
+      basePrice: Number(v.precio),
+      salePrice: Number(precioDeVenta(v)),
+      quantity: i.cantidad,
+      priceList: listaActiva,
+      override: overrides.get(i.varianteId),
+    });
+    return { ...i, descripcion: descripcionVariante(v), precio: resolved.unitPrice.toFixed(2), costo: v.costo };
   });
   // Suma en céntimos para no arrastrar errores de punto flotante.
   const centimos = lineas.reduce((s, l) => s + Math.round(Number(l.precio) * 100) * l.cantidad, 0);
@@ -203,6 +241,8 @@ export async function crearVenta(tx: Tx, d: DatosVenta): Promise<{ id: string; n
       entrega: d.entrega ?? null,
       direccion: d.direccion ?? null,
       nota: d.nota ?? null,
+      listaPrecioId: listaActiva?.id ?? null,
+      listaPrecioNombre: listaActiva?.nombre ?? null,
       total,
       usuarioId: d.usuarioId,
     })

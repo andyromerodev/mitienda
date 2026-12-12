@@ -15,6 +15,7 @@ const esquemaCobro = z.object({
   clave: z.uuid(),
   metodoPago: z.enum(VALORES_METODO_PAGO, "Elige cómo pagó el cliente."),
   clienteNombre: z.string().trim().max(80).optional(),
+  listaPrecioId: z.uuid().nullable().optional(),
   items: z
     .array(z.object({ varianteId: z.uuid(), cantidad: z.number().int().min(1).max(MAX_CANTIDAD_ITEM) }))
     .min(1, "Agrega al menos un producto.")
@@ -32,7 +33,7 @@ export async function cobrarVenta(slug: string, entrada: z.input<typeof esquemaC
     }
     const r = esquemaCobro.safeParse(entrada);
     if (!r.success) return { ok: false, error: r.error.issues[0].message };
-    const { clave, metodoPago, clienteNombre, items } = r.data;
+    const { clave, metodoPago, clienteNombre, listaPrecioId, items } = r.data;
 
     const venta = await conTienda(tienda.id, (tx) =>
       crearVenta(tx, {
@@ -43,6 +44,7 @@ export async function cobrarVenta(slug: string, entrada: z.input<typeof esquemaC
         estado: "pagada",
         metodoPago,
         clienteNombre: clienteNombre || null,
+        listaPrecioId: listaPrecioId ?? null,
         items,
       }),
     );

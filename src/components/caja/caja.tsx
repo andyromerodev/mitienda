@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Minus, Package, Plus, ScanBarcode, Search, ShoppingCart, Trash2, X } from "lucide-react";
 import { cobrarVenta } from "@/app/panel/[slug]/caja/acciones";
+import { resolveEffectivePrice, type PriceListRule, type VariantPriceOverride } from "@/features/pricing/domain/price-list";
 import { METODOS_PAGO, type MetodoPago } from "@/lib/metodos-pago";
 import { cn, formatoMoneda as dinero } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -49,12 +50,16 @@ export function Caja({
   slug,
   tiendaId,
   catalogo,
+  listasPrecios = [],
+  preciosVariante = [],
   bloqueada,
   moneda,
 }: {
   slug: string;
   tiendaId: string;
   catalogo: ProductoCaja[];
+  listasPrecios?: PriceListRule[];
+  preciosVariante?: VariantPriceOverride[];
   bloqueada: boolean;
   moneda: string;
 }) {
@@ -73,6 +78,7 @@ export function Caja({
 
   const [q, setQ] = useState("");
   const [lineas, setLineas] = useState<Linea[]>([]);
+  const [listaPrecioId, setListaPrecioId] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<MetodoPago | null>(null);
   const [clave, setClave] = useState<string>("");
   const [recibido, setRecibido] = useState("");
@@ -122,10 +128,27 @@ export function Caja({
       .map(({ p }) => p);
   }, [q, indice, catalogo]);
 
+  const listaActiva = useMemo(() => listasPrecios.find((l) => l.id === listaPrecioId) ?? null, [listasPrecios, listaPrecioId]);
+  const overridesPorVariante = useMemo(() => {
+    if (!listaActiva) return new Map<string, VariantPriceOverride>();
+    return new Map(preciosVariante.filter((o) => o.listaPrecioId === listaActiva.id).map((o) => [o.varianteId, o]));
+  }, [preciosVariante, listaActiva]);
+
   const detalle = lineas
-    .map((l) => ({ ...l, p: porId.get(l.varianteId)! }))
-    .filter((l) => l.p);
-  const totalCts = detalle.reduce((s, l) => s + cts(l.p.precioVenta) * l.cantidad, 0);
+    .map((l) => {
+      const p = porId.get(l.varianteId);
+      if (!p) return null;
+      const resolved = resolveEffectivePrice({
+        basePrice: p.precio,
+        salePrice: p.precioVenta,
+        quantity: l.cantidad,
+        priceList: listaActiva,
+        override: overridesPorVariante.get(l.varianteId),
+      });
+      return { ...l, p, precioUnitario: resolved.unitPrice };
+    })
+    .filter((l): l is Linea & { p: ProductoCaja; precioUnitario: number } => l !== null);
+  const totalCts = detalle.reduce((s, l) => s + cts(l.precioUnitario) * l.cantidad, 0);
   const total = totalCts / 100;
   const unidades = detalle.reduce((s, l) => s + l.cantidad, 0);
   const recibidoCts = recibido ? cts(Number(recibido.replace(",", "."))) : 0;
@@ -205,6 +228,7 @@ export function Caja({
         clave,
         metodoPago: metodo,
         clienteNombre: cliente.trim() || undefined,
+        listaPrecioId,
         items: lineas.map(({ varianteId, cantidad }) => ({ varianteId, cantidad })),
       });
       if (!r.ok) {
@@ -225,6 +249,9 @@ export function Caja({
       detalle={detalle}
       total={total}
       unidades={unidades}
+      listasPrecios={listasPrecios}
+      listaPrecioId={listaPrecioId}
+      onCambiarLista={setListaPrecioId}
       metodo={metodo}
       setMetodo={(m) => {
         setMetodo(m);
@@ -433,6 +460,9 @@ function PanelCarrito({
   detalle,
   total,
   unidades,
+  listasPrecios,
+  listaPrecioId,
+  onCambiarLista,
   metodo,
   setMetodo,
   recibido,
@@ -448,9 +478,12 @@ function PanelCarrito({
   onCobrar,
   formatoMoneda,
 }: {
-  detalle: (Linea & { p: ProductoCaja })[];
+  detalle: (Linea & { p: ProductoCaja; precioUnitario: number })[];
   total: number;
   unidades: number;
+  listasPrecios: PriceListRule[];
+  listaPrecioId: string | null;
+  onCambiarLista: (id: string | null) => void;
   metodo: MetodoPago | null;
   setMetodo: (m: MetodoPago) => void;
   recibido: string;
@@ -478,16 +511,38 @@ function PanelCarrito({
         )}
       </div>
 
+      {listasPrecios.length > 0 && (
+        <div className="space-y-1">
+          <label htmlFor="tarifa-caja" className="text-muted-foreground block text-xs font-medium">
+            Tarifa
+          </label>
+          <select
+            id="tarifa-caja"
+            value={listaPrecioId ?? ""}
+            onChange={(e) => onCambiarLista(e.target.value || null)}
+            className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-sm"
+          >
+            <option value="">Precio estándar</option>
+            {listasPrecios.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nombre}
+                {l.descuentoPorcentaje ? ` (-${l.descuentoPorcentaje}%)` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {vacio ? (
         <p className="text-muted-foreground py-6 text-center text-sm">Toca un producto o escanea su código para agregarlo.</p>
       ) : (
         <ul className="divide-y md:max-h-[40vh] md:overflow-y-auto">
-          {detalle.map(({ varianteId, cantidad, p }) => (
+          {detalle.map(({ varianteId, cantidad, p, precioUnitario }) => (
             <li key={varianteId} className="flex items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{nombreLinea(p)}</p>
                 <p className="text-muted-foreground text-xs tabular-nums">
-                  {formatoMoneda(p.precioVenta)} c/u · <span className="text-foreground font-medium">{formatoMoneda((cts(p.precioVenta) * cantidad) / 100)}</span>
+                  {formatoMoneda(precioUnitario)} c/u · <span className="text-foreground font-medium">{formatoMoneda((cts(precioUnitario) * cantidad) / 100)}</span>
                 </p>
               </div>
               <div className="flex items-center gap-1">

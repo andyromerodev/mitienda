@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, ChartColumn, CreditCard, LayoutDashboard, Loader2, Package, QrCode, Settings, ShoppingBag, Store, Tags, TicketPercent, Users } from "lucide-react";
+import { BadgePercent, Boxes, ChartColumn, CreditCard, LayoutDashboard, Loader2, Package, QrCode, Settings, ShoppingBag, Store, Tags, TicketPercent, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function NavPanel({ slug, esDueno, pedidosPendientes = 0 }: { slug: string; esDueno: boolean; pedidosPendientes?: number }) {
@@ -19,6 +19,7 @@ export function NavPanel({ slug, esDueno, pedidosPendientes = 0 }: { slug: strin
     ...(esDueno
       ? [
           { href: `${base}/reportes`, label: "Reportes", icon: ChartColumn },
+          { href: `${base}/precios`, label: "Precios", icon: BadgePercent },
           { href: `${base}/cupones`, label: "Cupones", icon: TicketPercent },
           { href: `${base}/equipo`, label: "Equipo", icon: Users },
           { href: `${base}/suscripcion`, label: "Suscripción", icon: CreditCard },
