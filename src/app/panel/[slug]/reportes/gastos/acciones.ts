@@ -7,7 +7,7 @@ import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 
-export const EXPENSE_CATEGORIES = [
+const EXPENSE_CATEGORIES = [
   { value: "alquiler", label: "Alquiler" },
   { value: "servicios", label: "Servicios / Combustible" },
   { value: "nomina", label: "Salarios / Nómina" },

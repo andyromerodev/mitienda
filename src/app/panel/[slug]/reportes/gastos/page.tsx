@@ -12,7 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { EXPENSE_CATEGORIES, crearGasto, eliminarGasto } from "./acciones";
+import { crearGasto, eliminarGasto } from "./acciones";
+
+const EXPENSE_CATEGORIES = [
+  { value: "alquiler", label: "Alquiler" },
+  { value: "servicios", label: "Servicios / Combustible" },
+  { value: "nomina", label: "Salarios / Nómina" },
+  { value: "transporte", label: "Transporte / Envíos" },
+  { value: "insumos", label: "Insumos / Empaques" },
+  { value: "otro", label: "Otro" },
+] as const;
 
 const CATEGORY_LABELS = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.value, c.label]));
 
