@@ -107,7 +107,7 @@ Migraciones nuevas: edita `src/db/schema.ts`, luego `pnpm db:generate` y `pnpm d
    ```
 4. `pnpm run deploy`
 
-En GitHub, el workflow `CI` corre `pnpm test` y `pnpm typecheck` en cada pull request. El deploy solo corre cuando esos checks pasan en un push a `main`, con el secreto `CLOUDFLARE_API_TOKEN`.
+En GitHub, el workflow `CI` corre `pnpm test` y `pnpm typecheck` en cada pull request y en cada push a `main`. El deploy sigue siendo local, con `pnpm run deploy`.
 5. Dominio con subdominios por tienda: agrega el dominio a Cloudflare, crea un registro DNS comodín `*` (proxied) y descomenta `routes` en `wrangler.jsonc` (dominio raíz como `custom_domain` y `*.dominio/*` como ruta de la zona).
 
 Para probar el Worker localmente: copia `.env` a `.dev.vars` y corre `pnpm preview`.
