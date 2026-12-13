@@ -82,9 +82,9 @@ Planes iniciales (editables en la tabla `planes`): Básico S/ 29 (100 productos,
 ## Puesta en marcha local
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env         # completa DATABASE_URL, BETTER_AUTH_SECRET y credenciales S3
-npm run dev
+pnpm dev
 ```
 
 - **DATABASE_URL**: Neon Console → proyecto mi-tienda → Connect (rol `mitienda_owner`, base `mitienda`).
@@ -92,23 +92,25 @@ npm run dev
 - Subdominios en desarrollo: abre `http://<slug>.localhost:3000`. También funciona `http://localhost:3000/tienda/<slug>`.
 - Para volverte admin: `update "user" set es_admin = true where email = 'tu@correo.com';`
 
-Migraciones nuevas: edita `src/db/schema.ts`, luego `npm run db:generate` y `npm run db:migrate`.
+Migraciones nuevas: edita `src/db/schema.ts`, luego `pnpm db:generate` y `pnpm db:migrate`.
 
 ## Deploy en Cloudflare
 
-1. `npx wrangler login`
+1. `pnpm exec wrangler login`
 2. Ajusta `vars` en `wrangler.jsonc` (dominio, número de Yape, titular).
 3. Secretos:
    ```bash
-   npx wrangler secret put DATABASE_URL
-   npx wrangler secret put BETTER_AUTH_SECRET
-   npx wrangler secret put S3_ACCESS_KEY_ID
-   npx wrangler secret put S3_SECRET_ACCESS_KEY
+   pnpm exec wrangler secret put DATABASE_URL
+   pnpm exec wrangler secret put BETTER_AUTH_SECRET
+   pnpm exec wrangler secret put S3_ACCESS_KEY_ID
+   pnpm exec wrangler secret put S3_SECRET_ACCESS_KEY
    ```
-4. `npm run deploy`
+4. `pnpm run deploy`
+
+En GitHub, el workflow `CI` corre `pnpm test` y `pnpm typecheck` en cada pull request y en cada push a `main`. El deploy sigue siendo local, con `pnpm run deploy`.
 5. Dominio con subdominios por tienda: agrega el dominio a Cloudflare, crea un registro DNS comodín `*` (proxied) y descomenta `routes` en `wrangler.jsonc` (dominio raíz como `custom_domain` y `*.dominio/*` como ruta de la zona).
 
-Para probar el Worker localmente: copia `.env` a `.dev.vars` y corre `npm run preview`.
+Para probar el Worker localmente: copia `.env` a `.dev.vars` y corre `pnpm preview`.
 
 ## Pendiente / siguientes pasos
 

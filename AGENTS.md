@@ -21,5 +21,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - MVI solo donde hay estado interactivo (carrito, caja): estado inmutable, intents como unión de tipos, reducer puro con `useReducer`.
 - En páginas de servidor usar Server Components y Server Actions, sin MVI.
 - No crear interfaces sin un límite útil que aislar.
-- Tests: `npm test` (`node:test` con `tsx`).
+- Tests: `pnpm test` (`node:test` con `tsx`) y `pnpm typecheck`.
 - All code is written in English: identifiers, file names, comments and tests. User-facing UI text stays in Spanish.
