@@ -35,6 +35,27 @@ function memo<T>(clave: string, cargar: () => Promise<T>): Promise<T> {
 /* -------------------------------------------------------------------------- */
 
 /** Filtros sobre la tienda `t`. Solo cuentan tiendas con al menos un producto publicado (RLS). */
+/** Kilometers from the searcher to the store. Null coordinates never match. */
+function distanciaKm(f: Filtros): SQL | null {
+  if (f.lat == null || f.lng == null || f.km == null) return null;
+  return sql`(6371 * acos(least(1::float8, greatest(-1::float8,
+    cos(radians(${f.lat})) * cos(radians(t.lat::float8)) * cos(radians(t.lng::float8) - radians(${f.lng}))
+    + sin(radians(${f.lat})) * sin(radians(t.lat::float8))
+  ))))`;
+}
+
+function filtroStock(): SQL {
+  return sql`exists (
+    select 1
+      from productos ps
+      join variantes vs on vs.producto_id = ps.id
+      left join movimientos_inventario ms on ms.variante_id = vs.id
+     where ps.tienda_id = t.id
+     group by ps.id
+    having coalesce(sum(ms.cantidad), 0) > 0
+  )`;
+}
+
 function filtrosTienda(f: Filtros): SQL[] {
   const w: SQL[] = [sql`exists (select 1 from productos p0 where p0.tienda_id = t.id)`];
   if (f.pais) w.push(sql`t.pais = ${f.pais}`);
@@ -42,6 +63,9 @@ function filtrosTienda(f: Filtros): SQL[] {
   if (f.dist) w.push(sql`t.distrito = ${f.dist}`);
   else if (f.prov) w.push(sql`t.provincia = ${f.prov}`);
   else if (f.dep) w.push(sql`t.departamento = ${f.dep}`);
+  const distancia = distanciaKm(f);
+  if (distancia) w.push(sql`t.lat is not null and t.lng is not null and ${distancia} <= ${f.km}`);
+  if (f.stock) w.push(filtroStock());
   return w;
 }
 
@@ -54,7 +78,7 @@ function filas<T>(r: unknown): T[] {
 /** Cantidad de tiendas por rubro (con los filtros de región), para los chips. */
 export function contarPorRubro(f: Filtros) {
   const sinRubro = { ...f, rubro: undefined };
-  return memo(`rubros:${f.pais}:${f.dep}:${f.prov}:${f.dist}`, () =>
+  return memo(`rubros:${f.pais}:${f.dep}:${f.prov}:${f.dist}:${f.lat}:${f.lng}:${f.km}:${f.stock}`, () =>
     conPublico(async (tx) => {
       const r = await tx.execute(sql`
         select t.rubro, count(*)::int as total
@@ -97,7 +121,7 @@ export function buscarTiendas(f: Filtros) {
                  where x.url is not null) as fotos
           from tiendas t
           ${donde(w)}
-         order by productos desc, t.created_at desc
+         order by ${distanciaKm(f) ? sql`${distanciaKm(f)} asc, t.created_at desc` : sql`productos desc, t.created_at desc`}
          limit ${POR_PAGINA + 1} offset ${(f.pag - 1) * POR_PAGINA}`);
       const lista = filas<TiendaDirectorio>(r);
       return { lista: lista.slice(0, POR_PAGINA), hayMas: lista.length > POR_PAGINA };
@@ -145,6 +169,19 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
         w.push(sql`(p.nombre ilike ${q} or p.marca ilike ${q} or t.nombre ilike ${q})`);
       }
       if (soloOfertas) w.push(sql`p.mostrar_precio_publico = true and pr.oferta is not null`);
+      if (f.stock) {
+        w.push(sql`(
+          select coalesce(sum(m.cantidad), 0)
+            from movimientos_inventario m
+            join variantes v on v.id = m.variante_id
+           where v.producto_id = p.id
+        ) > 0`);
+      }
+      const orden = distanciaKm(f)
+        ? sql`${distanciaKm(f)} asc, p.created_at desc`
+        : soloOfertas
+          ? sql`pr.descuento desc nulls last, p.updated_at desc`
+          : sql`p.created_at desc`;
       const r = await tx.execute(sql`
         select p.id, p.nombre, p.slug, p.marca, p.promo, p.oferta_hasta,
                p.mostrar_precio_publico, p.mostrar_stock_publico,
@@ -176,7 +213,7 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
              where v.producto_id = p.id
           ) pr
           ${donde(w)}
-         order by ${soloOfertas ? sql`pr.descuento desc nulls last, p.updated_at desc` : sql`p.created_at desc`}
+         order by ${orden}
          limit ${POR_PAGINA + 1} offset ${(f.pag - 1) * POR_PAGINA}`);
       const lista = filas<ProductoDirectorio>(r);
       return { lista: lista.slice(0, POR_PAGINA), hayMas: lista.length > POR_PAGINA };

@@ -40,6 +40,14 @@ export default async function Ajustes({ params }: PageProps<"/panel/[slug]/ajust
               <Input id="direccion" name="direccion" defaultValue={tienda.direccion ?? ""} />
             </Campo>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo label="Latitud" htmlFor="lat" ayuda="Opcional. Junto con la longitud, permite el filtro por distancia.">
+              <Input id="lat" name="lat" inputMode="decimal" defaultValue={tienda.lat ?? ""} placeholder="-12.046374" />
+            </Campo>
+            <Campo label="Longitud" htmlFor="lng">
+              <Input id="lng" name="lng" inputMode="decimal" defaultValue={tienda.lng ?? ""} placeholder="-77.042793" />
+            </Campo>
+          </div>
           <ConfiguracionRegional
             paisInicial={tienda.pais}
             monedaInicial={tienda.moneda}

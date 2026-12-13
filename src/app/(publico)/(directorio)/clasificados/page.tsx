@@ -5,6 +5,7 @@ import { getCountryConfig } from "@/lib/countries";
 import { buscarProductos, buscarTiendas, contarPorRubro, leerFiltros } from "@/lib/directorio";
 import { locationName } from "@/lib/locations";
 import { cn, nombreRubro } from "@/lib/utils";
+import { FiltroDisponibilidad } from "@/components/directorio/filtro-disponibilidad";
 import {
   BarraFiltros,
   ChipsRubro,
@@ -57,6 +58,7 @@ export default async function Clasificados({ searchParams }: PageProps<"/clasifi
         extra={extra}
         placeholder={vista === "productos" ? "Buscar productos, marcas o tiendas…" : "Buscar tiendas…"}
       />
+      <FiltroDisponibilidad lat={f.lat} lng={f.lng} km={f.km} stock={f.stock} />
       <ChipsRubro ruta={RUTA} f={f} conteos={conteos} extra={extra} />
 
       <div className="flex items-center justify-between gap-2 border-b">

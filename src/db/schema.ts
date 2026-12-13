@@ -121,6 +121,9 @@ export const tiendas = pgTable(
     departamento: text("departamento"),
     provincia: text("provincia"),
     distrito: text("distrito"),
+    /** Optional WGS84 point for the distance filter. Null stores stay out of that filter. */
+    lat: numeric("lat", { precision: 9, scale: 6 }),
+    lng: numeric("lng", { precision: 9, scale: 6 }),
     /** Si la tienda aparece en Clasificados y Ofertas (además debe tener el plan vigente). */
     enDirectorio: boolean("en_directorio").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
