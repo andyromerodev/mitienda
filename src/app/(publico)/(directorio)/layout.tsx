@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LayoutGrid, Percent } from "lucide-react";
 import { cookies } from "next/headers";
+import { BarraDirectorio } from "@/components/directorio/barra-directorio";
 import { NavDirectorio } from "@/components/directorio/nav-directorio";
 
 /** Cabecera y pie compartidos por Clasificados y Ofertas. */
@@ -38,6 +39,7 @@ export default async function DirectorioLayout({ children }: { children: React.R
           y aparece aquí.
         </p>
       </footer>
+      <BarraDirectorio sesion={sesion} />
     </div>
   );
 }
