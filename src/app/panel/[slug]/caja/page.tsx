@@ -80,6 +80,7 @@ export default async function PaginaCaja({ params }: PageProps<"/panel/[slug]/ca
         preciosVariante={preciosVariante}
         bloqueada={!suscripcionVigente(tienda)}
         moneda={tienda.moneda}
+        pais={tienda.pais}
       />
     </div>
   );
