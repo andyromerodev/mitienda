@@ -16,6 +16,7 @@ import * as r11 from "@/lib/api-app-rutas/tiendas__slug__suscripcion";
 import * as r12 from "@/lib/api-app-rutas/tiendas";
 import * as r13 from "@/lib/api-app-rutas/tiendas__slug__catalogo";
 import * as r14 from "@/lib/api-app-rutas/tiendas__slug__sync";
+import * as r15 from "@/lib/api-app-rutas/clasificados";
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 type Modulo = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE", Handler>>;
@@ -36,6 +37,7 @@ const RUTAS: { patron: string[]; mod: Modulo }[] = [
   { patron: ["tiendas", "[slug]", "sync"], mod: r14 as Modulo },
   { patron: ["tiendas", "[slug]", "suscripcion"], mod: r11 as Modulo },
   { patron: ["tiendas"], mod: r12 as Modulo },
+  { patron: ["clasificados"], mod: r15 as Modulo },
 ];
 
 function resolver(segmentos: string[]) {
