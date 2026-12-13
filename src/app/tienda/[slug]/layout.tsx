@@ -53,8 +53,8 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
 
   const contenido = (
     <div className="flex flex-1 flex-col">
-      <header className="bg-background/80 sticky top-0 z-10 border-b pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+      <header className="bg-background/90 sticky top-0 z-10 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <Link href={base || "/"} className="flex min-h-11 min-w-0 items-center gap-2 font-semibold">
             {tienda.logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -78,7 +78,7 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
                 href={whatsapp}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden shrink-0 items-center gap-1 rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 md:inline-flex"
+                className="hidden h-12 shrink-0 items-center gap-1 rounded-full bg-green-700 px-5 text-sm font-medium text-white hover:bg-green-800 md:inline-flex"
               >
                 <MessageCircle className="size-4" aria-hidden /> WhatsApp
               </a>
@@ -87,7 +87,7 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 p-4">{children}</main>
-      <footer className="text-muted-foreground border-t p-4 text-center text-xs">
+      <footer className="text-muted-foreground px-4 py-6 text-center text-sm leading-normal">
         {tienda.direccion && <p>{tienda.direccion}</p>}
         <p>Tienda creada con MiTienda</p>
       </footer>
