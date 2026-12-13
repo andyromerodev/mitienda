@@ -36,17 +36,17 @@ export function QuickAdd({
   return (
     <>
       {quantity > 0 && (
-        <span className="bg-primary text-primary-foreground pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium">
+        <span className="bg-primary text-primary-foreground pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs leading-snug font-medium">
           <Check className="size-3" aria-hidden /> En tu pedido: {quantity}
         </span>
       )}
-      <div className="mt-auto pt-2">
+      <div className="mt-auto px-3 pt-2 pb-3">
         {state.kind === "choose" ? (
-          <Button asChild variant="outline" className="h-11 w-full md:h-9">
+          <Button asChild variant="outline" className="h-12 w-full rounded-full md:h-11">
             <Link href={href}>Elegir opciones</Link>
           </Button>
         ) : state.kind === "added" && single ? (
-          <div role="group" aria-label={`Cantidad de ${product}`} className="flex items-center justify-between overflow-hidden rounded-md border">
+          <div role="group" aria-label={`Cantidad de ${product}`} className="bg-background flex items-center justify-between overflow-hidden rounded-full">
             <button
               type="button"
               aria-label={state.quantity === 1 ? `Quitar ${product} del pedido` : "Quitar uno"}
@@ -71,7 +71,7 @@ export function QuickAdd({
         ) : (
           <Button
             type="button"
-            className="h-11 w-full md:h-9"
+            className="h-12 w-full rounded-full md:h-11"
             disabled={state.kind === "soldOut" || !single}
             aria-label={state.kind === "soldOut" ? undefined : `Agregar ${product} al pedido`}
             onClick={() => single && cart.add({ ...single, productId, product, photo, quantity: 1 })}

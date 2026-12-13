@@ -33,9 +33,9 @@ export function ProductCard({
 }) {
   const href = `${base}/p/${p.slug}`;
   return (
-    <div className="relative flex flex-col">
-      <Link href={href} className="group space-y-2">
-        <div className="bg-muted aspect-square overflow-hidden rounded-xl">
+    <div className="bg-card relative flex flex-col overflow-hidden rounded-[28px]">
+      <Link href={href} className="group">
+        <div className="bg-muted aspect-square overflow-hidden">
           {p.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.imagen} alt={p.nombre} loading="lazy" className="size-full object-cover transition-transform group-hover:scale-105" />
@@ -45,8 +45,8 @@ export function ProductCard({
             </div>
           )}
         </div>
-        <div>
-          <p className="line-clamp-2 text-sm font-medium">{p.nombre}</p>
+        <div className="space-y-1 px-3 pt-3">
+          <p className="line-clamp-2 text-base leading-snug font-medium">{p.nombre}</p>
           {p.marca && <p className="text-muted-foreground text-xs">{p.marca}</p>}
           {p.oferta != null ? (
             <p className="text-sm">

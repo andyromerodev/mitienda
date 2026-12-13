@@ -57,6 +57,7 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/tie
           aria-label="Buscar productos"
           defaultValue={q}
           placeholder="Buscar productos, marcas, modelos…"
+          className="bg-card h-12 rounded-full px-4"
         />
       </Form>
       {(categorias.length > 0 || hasOffers) && (
@@ -99,8 +100,8 @@ function Chip({ href, activo, children }: { href: string; activo: boolean; child
       href={href}
       aria-current={activo ? "page" : undefined}
       className={cn(
-        "inline-flex min-h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm whitespace-nowrap md:min-h-9 md:px-3",
-        activo ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+        "inline-flex min-h-12 shrink-0 snap-start items-center rounded-full px-4 text-sm leading-snug whitespace-nowrap",
+        activo ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
       )}
     >
       {children}
