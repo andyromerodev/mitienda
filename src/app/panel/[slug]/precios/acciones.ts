@@ -55,6 +55,74 @@ export async function toggleListaPrecio(slug: string, id: string, activa: boolea
   revalidatePath(`/panel/${slug}`, "layout");
 }
 
+const esquemaPrecioVariante = z.object({
+  listaPrecioId: z.string().uuid("Elige una lista válida."),
+  varianteId: z.string().uuid("Elige una variante."),
+  precio: z
+    .string()
+    .trim()
+    .min(1, "Indica el precio.")
+    .transform((v) => Number(v))
+    .refine((v) => Number.isFinite(v) && v > 0, "El precio debe ser mayor que 0."),
+  cantidadMinima: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? Number(v) : null))
+    .refine(
+      (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 9999),
+      "La cantidad mínima debe ser al menos 1.",
+    ),
+});
+
+/** Sets or replaces the explicit price of one variant on a list. */
+export async function guardarPrecioVariante(slug: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
+  try {
+    const { tienda } = await requireMiembro(slug, ["dueno"]);
+    const parsed = esquemaPrecioVariante.safeParse(Object.fromEntries(datos));
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    const { listaPrecioId, varianteId, precio, cantidadMinima } = parsed.data;
+
+    const guardado = await conTienda(tienda.id, async (tx) => {
+      const [lista] = await tx
+        .select({ id: schema.listasPrecios.id })
+        .from(schema.listasPrecios)
+        .where(and(eq(schema.listasPrecios.id, listaPrecioId), eq(schema.listasPrecios.tiendaId, tienda.id)));
+      const [variante] = await tx
+        .select({ id: schema.variantes.id })
+        .from(schema.variantes)
+        .where(and(eq(schema.variantes.id, varianteId), eq(schema.variantes.tiendaId, tienda.id)));
+      if (!lista || !variante) return false;
+
+      const valor = precio.toFixed(2);
+      await tx
+        .insert(schema.preciosVariante)
+        .values({ tiendaId: tienda.id, listaPrecioId, varianteId, precio: valor, cantidadMinima })
+        .onConflictDoUpdate({
+          target: [schema.preciosVariante.listaPrecioId, schema.preciosVariante.varianteId],
+          set: { precio: valor, cantidadMinima },
+        });
+      return true;
+    });
+    if (!guardado) return { error: "La lista o la variante no pertenecen a esta tienda." };
+  } catch (e) {
+    if (esErrorDeNext(e)) throw e;
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath(`/panel/${slug}`, "layout");
+  return { ok: "Precio de la variante guardado." };
+}
+
+export async function eliminarPrecioVariante(slug: string, id: string): Promise<void> {
+  const { tienda } = await requireMiembro(slug, ["dueno"]);
+  await conTienda(tienda.id, (tx) =>
+    tx
+      .delete(schema.preciosVariante)
+      .where(and(eq(schema.preciosVariante.id, id), eq(schema.preciosVariante.tiendaId, tienda.id))),
+  );
+  revalidatePath(`/panel/${slug}`, "layout");
+}
+
 export async function eliminarListaPrecio(slug: string, id: string): Promise<void> {
   const { tienda } = await requireMiembro(slug, ["dueno"]);
   await conTienda(tienda.id, (tx) =>
