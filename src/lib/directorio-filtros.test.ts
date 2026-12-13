@@ -11,6 +11,10 @@ test("leerFiltros parses Cuba country, province, and municipality while ignoring
     prov: "0313",
     dist: undefined,
     q: "arroz",
+    lat: undefined,
+    lng: undefined,
+    km: undefined,
+    stock: undefined,
     pag: 1,
   });
 });
@@ -24,8 +28,25 @@ test("leerFiltros preserves legacy Peru region URLs without explicit pais", () =
     prov: "1501",
     dist: "150122",
     q: undefined,
+    lat: undefined,
+    lng: undefined,
+    km: undefined,
+    stock: undefined,
     pag: 1,
   });
+});
+
+test("leerFiltros keeps a nearby search and the in-stock flag, and drops a lone latitude", () => {
+  const cerca = leerFiltros({ lat: "-12.05", lng: "-77.04", km: "5", stock: "1" });
+  assert.equal(cerca.lat, -12.05);
+  assert.equal(cerca.lng, -77.04);
+  assert.equal(cerca.km, 5);
+  assert.equal(cerca.stock, true);
+
+  const roto = leerFiltros({ lat: "-12.05", km: "5", stock: "si" });
+  assert.equal(roto.lat, undefined);
+  assert.equal(roto.km, undefined);
+  assert.equal(roto.stock, undefined);
 });
 
 test("leerFiltros drops invalid country and mismatched hierarchy codes", () => {

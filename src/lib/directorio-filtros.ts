@@ -1,4 +1,5 @@
 import { isValidCountry, type CountryCode } from "./countries";
+import { leerPunto } from "./geo";
 import { normalizeRegionForCountry } from "./locations";
 import { RUBROS } from "./utils";
 
@@ -12,6 +13,12 @@ export type Filtros = {
   prov?: string;
   dist?: string;
   q?: string;
+  /** Searcher position. Present only together with `km`. */
+  lat?: number;
+  lng?: number;
+  km?: number;
+  /** Products or stores that have stock greater than zero. */
+  stock?: boolean;
   pag: number;
 };
 
@@ -33,6 +40,7 @@ export function leerFiltros(p: Parametros): Filtros {
   );
   const rubro = uno(p.rubro);
   const pag = Math.min(MAX_PAGINA, Math.max(1, Number.parseInt(uno(p.pag) ?? "1", 10) || 1));
+  const punto = leerPunto(uno(p.lat), uno(p.lng), uno(p.km));
 
   return {
     pais,
@@ -41,6 +49,10 @@ export function leerFiltros(p: Parametros): Filtros {
     prov: provincia ?? undefined,
     dist: distrito ?? undefined,
     q: uno(p.q)?.slice(0, 80),
+    lat: punto?.lat,
+    lng: punto?.lng,
+    km: punto?.km,
+    stock: uno(p.stock) === "1" ? true : undefined,
     pag,
   };
 }

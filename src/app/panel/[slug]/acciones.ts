@@ -11,6 +11,7 @@ import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones
 import { BUCKET_COMPROBANTES, subirObjeto, validarImagen } from "@/lib/storage";
 import { getCountryConfig, isValidCountry, isValidCurrencyForCountry } from "@/lib/countries";
 import { normalizeRegionForCountry } from "@/lib/locations";
+import { parseOptionalCoordinates } from "@/lib/geo";
 import { RUBROS } from "@/lib/utils";
 
 /* Equipo ------------------------------------------------------------------- */
@@ -77,6 +78,8 @@ const esquemaAjustes = z.object({
   pais: z.string().optional(),
   moneda: z.string().optional(),
   color: z.string().max(20).optional(),
+  lat: z.string().optional(),
+  lng: z.string().optional(),
 });
 
 export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
@@ -88,6 +91,15 @@ export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormD
     const moneda = isValidCurrencyForCountry(r.data.moneda, pais)
       ? r.data.moneda!
       : getCountryConfig(pais).defaultCurrency;
+    const punto = parseOptionalCoordinates(r.data.lat, r.data.lng);
+    if (!punto.ok) {
+      return {
+        error:
+          punto.reason === "pair"
+            ? "Indica latitud y longitud juntas, o déjalas vacías."
+            : "La latitud va de -90 a 90 y la longitud de -180 a 180.",
+      };
+    }
     await conTienda(tienda.id, (tx) =>
       tx
         .update(schema.tiendas)
@@ -100,6 +112,8 @@ export async function guardarAjustes(slug: string, _: EstadoAccion, datos: FormD
           pais,
           moneda,
           ...normalizeRegionForCountry(pais, r.data.departamento, r.data.provincia, r.data.distrito),
+          lat: punto.lat == null ? null : punto.lat.toFixed(6),
+          lng: punto.lng == null ? null : punto.lng.toFixed(6),
           enDirectorio: datos.get("enDirectorio") === "on",
           color: findShopColor(r.data.color)?.id ?? null,
         })
