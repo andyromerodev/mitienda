@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Loader2, Minus, Package, Plus, ScanBarcode, Search, ShoppingCart, Trash2, X } from "lucide-react";
 import { cobrarVenta } from "@/app/panel/[slug]/caja/acciones";
 import { resolveEffectivePrice, type PriceListRule, type VariantPriceOverride } from "@/features/pricing/domain/price-list";
-import { METODOS_PAGO, type MetodoPago } from "@/lib/metodos-pago";
+import { etiquetaMetodoPago, paymentMethodsForCountry, type MetodoPago } from "@/lib/metodos-pago";
 import { cn, formatoMoneda as dinero } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +54,7 @@ export function Caja({
   preciosVariante = [],
   bloqueada,
   moneda,
+  pais,
 }: {
   slug: string;
   tiendaId: string;
@@ -62,8 +63,10 @@ export function Caja({
   preciosVariante?: VariantPriceOverride[];
   bloqueada: boolean;
   moneda: string;
+  pais?: string | null;
 }) {
   const formatoMoneda = (n: number) => dinero(n, moneda);
+  const metodos = useMemo(() => paymentMethodsForCountry(pais), [pais]);
   const router = useRouter();
   const claveLocal = `mitienda-caja:${tiendaId}`;
   const porId = useMemo(() => new Map(catalogo.map((p) => [p.varianteId, p])), [catalogo]);
@@ -80,6 +83,9 @@ export function Caja({
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [listaPrecioId, setListaPrecioId] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<MetodoPago | null>(null);
+  useEffect(() => {
+    if (metodo && !metodos.some((m) => m.valor === metodo)) setMetodo(null);
+  }, [metodo, metodos]);
   const [clave, setClave] = useState<string>("");
   const [recibido, setRecibido] = useState("");
   const [cliente, setCliente] = useState("");
@@ -252,6 +258,7 @@ export function Caja({
       listasPrecios={listasPrecios}
       listaPrecioId={listaPrecioId}
       onCambiarLista={setListaPrecioId}
+      metodos={metodos}
       metodo={metodo}
       setMetodo={(m) => {
         setMetodo(m);
@@ -428,7 +435,7 @@ export function Caja({
             <div>
               <p className="text-muted-foreground text-sm">Venta #{resultado.numero}</p>
               <p className="text-3xl font-semibold tabular-nums">{formatoMoneda(resultado.total)}</p>
-              <p className="text-muted-foreground text-sm">{METODOS_PAGO.find((m) => m.valor === resultado.metodo)?.etiqueta}</p>
+              <p className="text-muted-foreground text-sm">{etiquetaMetodoPago(resultado.metodo)}</p>
             </div>
             {resultado.vuelto !== null && resultado.vuelto > 0 && (
               <p className="bg-secondary rounded-lg p-3 text-lg">
@@ -463,6 +470,7 @@ function PanelCarrito({
   listasPrecios,
   listaPrecioId,
   onCambiarLista,
+  metodos,
   metodo,
   setMetodo,
   recibido,
@@ -484,6 +492,7 @@ function PanelCarrito({
   listasPrecios: PriceListRule[];
   listaPrecioId: string | null;
   onCambiarLista: (id: string | null) => void;
+  metodos: { valor: MetodoPago; etiqueta: string }[];
   metodo: MetodoPago | null;
   setMetodo: (m: MetodoPago) => void;
   recibido: string;
@@ -601,7 +610,7 @@ function PanelCarrito({
       <fieldset disabled={vacio} className="space-y-2 disabled:opacity-60">
         <legend className="mb-2 text-sm font-medium">Método de pago</legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Método de pago">
-          {METODOS_PAGO.map((m) => (
+          {metodos.map((m) => (
             <button
               key={m.valor}
               type="button"
