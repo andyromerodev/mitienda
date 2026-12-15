@@ -15,6 +15,10 @@ test("leerFiltros parses Cuba country, province, and municipality while ignoring
     lng: undefined,
     km: undefined,
     stock: undefined,
+    min: undefined,
+    max: undefined,
+    tienda: undefined,
+    ids: undefined,
     pag: 1,
   });
 });
@@ -32,6 +36,10 @@ test("leerFiltros preserves legacy Peru region URLs without explicit pais", () =
     lng: undefined,
     km: undefined,
     stock: undefined,
+    min: undefined,
+    max: undefined,
+    tienda: undefined,
+    ids: undefined,
     pag: 1,
   });
 });
@@ -54,4 +62,31 @@ test("leerFiltros drops invalid country and mismatched hierarchy codes", () => {
   assert.equal(f.pais, undefined);
   assert.equal(f.dep, "03");
   assert.equal(f.prov, undefined);
+});
+
+test("leerFiltros parses price min/max and drops invalid or inverted bounds", () => {
+  const valid = leerFiltros({ pais: "CU", min: "100", max: "500.5" });
+  assert.equal(valid.min, 100);
+  assert.equal(valid.max, 500.5);
+
+  const swapped = leerFiltros({ min: "500", max: "100" });
+  assert.equal(swapped.min, 100);
+  assert.equal(swapped.max, 500);
+
+  const invalid = leerFiltros({ min: "-5", max: "abc" });
+  assert.equal(invalid.min, undefined);
+  assert.equal(invalid.max, undefined);
+});
+
+test("leerFiltros parses valid store slug and drops invalid ones", () => {
+  assert.equal(leerFiltros({ tienda: "cafe-habana" }).tienda, "cafe-habana");
+  assert.equal(leerFiltros({ tienda: "Cafe Habana!" }).tienda, undefined);
+});
+
+test("leerFiltros parses valid comma-separated UUID ids, deduplicates, and drops invalid ids", () => {
+  const id1 = "11111111-1111-4111-8111-111111111111";
+  const id2 = "22222222-2222-4222-8222-222222222222";
+  const parsed = leerFiltros({ ids: ` ${id1} , invalid-id , ${id2} , ${id1} ` });
+  assert.deepEqual(parsed.ids, [id1, id2]);
+  assert.equal(leerFiltros({ ids: "not-a-uuid" }).ids, undefined);
 });
