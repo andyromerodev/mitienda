@@ -25,10 +25,15 @@ export const json = (datos: unknown, estado = 200) =>
 
 export const errorJson = (estado: number, mensaje: string) => json({ error: mensaje }, estado);
 
-export async function usuarioApi(req: Request) {
+export async function usuarioApiOpcional(req: Request) {
   const sesion = await getAuth().api.getSession({ headers: req.headers });
-  if (!sesion) throw new ErrorApi(401, "Inicia sesión para continuar.");
-  return sesion.user;
+  return sesion?.user ?? null;
+}
+
+export async function usuarioApi(req: Request) {
+  const usuario = await usuarioApiOpcional(req);
+  if (!usuario) throw new ErrorApi(401, "Inicia sesión para continuar.");
+  return usuario;
 }
 
 export type ContextoApi = {
