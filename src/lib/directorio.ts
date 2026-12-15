@@ -96,6 +96,7 @@ export type TiendaDirectorio = {
   rubro: string;
   descripcion: string | null;
   logo_url: string | null;
+  whatsapp: string | null;
   pais: string;
   departamento: string | null;
   provincia: string | null;
@@ -110,7 +111,7 @@ export function buscarTiendas(f: Filtros) {
       const w = filtrosTienda(f);
       if (f.q) w.push(sql`(t.nombre ilike ${`%${f.q}%`} or t.descripcion ilike ${`%${f.q}%`})`);
       const r = await tx.execute(sql`
-        select t.slug, t.nombre, t.rubro, t.descripcion, t.logo_url, t.pais, t.departamento, t.provincia, t.distrito,
+        select t.slug, t.nombre, t.rubro, t.descripcion, t.logo_url, t.whatsapp, t.pais, t.departamento, t.provincia, t.distrito,
                (select count(*) from productos p where p.tienda_id = t.id)::int as productos,
                (select array_agg(x.url) from (
                   select (select i.url from imagenes_producto i where i.producto_id = p.id order by i.orden limit 1) as url
@@ -138,6 +139,7 @@ export type ProductoDirectorio = {
   oferta_hasta: Date | string | null;
   tienda_slug: string;
   tienda_nombre: string;
+  tienda_whatsapp: string | null;
   pais: string;
   moneda: string;
   departamento: string | null;
@@ -185,7 +187,7 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
       const r = await tx.execute(sql`
         select p.id, p.nombre, p.slug, p.marca, p.promo, p.oferta_hasta,
                p.mostrar_precio_publico, p.mostrar_stock_publico,
-               t.slug as tienda_slug, t.nombre as tienda_nombre, t.pais, t.moneda, t.departamento, t.provincia, t.distrito,
+               t.slug as tienda_slug, t.nombre as tienda_nombre, t.whatsapp as tienda_whatsapp, t.pais, t.moneda, t.departamento, t.provincia, t.distrito,
                case when p.mostrar_precio_publico then pr.precio_min else null end as precio_min,
                case when p.mostrar_precio_publico then pr.precio_max else null end as precio_max,
                case when p.mostrar_precio_publico then pr.oferta else null end as oferta,
