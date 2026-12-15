@@ -80,6 +80,8 @@ export function contarPorRubro(f: Filtros) {
   const sinRubro = { ...f, rubro: undefined };
   return memo(`rubros:${f.pais}:${f.dep}:${f.prov}:${f.dist}:${f.lat}:${f.lng}:${f.km}:${f.stock}`, () =>
     conPublico(async (tx) => {
+      const limitCount = f.ids ? f.ids.length : POR_PAGINA + 1;
+      const offsetCount = f.ids ? 0 : (f.pag - 1) * POR_PAGINA;
       const r = await tx.execute(sql`
         select t.rubro, count(*)::int as total
           from tiendas t
@@ -110,6 +112,8 @@ export function buscarTiendas(f: Filtros) {
     conPublico(async (tx) => {
       const w = filtrosTienda(f);
       if (f.q) w.push(sql`(t.nombre ilike ${`%${f.q}%`} or t.descripcion ilike ${`%${f.q}%`})`);
+      const limitCount = f.ids ? f.ids.length : POR_PAGINA + 1;
+      const offsetCount = f.ids ? 0 : (f.pag - 1) * POR_PAGINA;
       const r = await tx.execute(sql`
         select t.slug, t.nombre, t.rubro, t.descripcion, t.logo_url, t.whatsapp, t.pais, t.departamento, t.provincia, t.distrito,
                (select count(*) from productos p where p.tienda_id = t.id)::int as productos,
@@ -166,11 +170,21 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
   return memo(`productos:${soloOfertas}:${JSON.stringify(f)}`, () =>
     conPublico(async (tx) => {
       const w = [...filtrosTienda(f), sql`p.visible_en_buscador = true`];
+      if (f.ids && f.ids.length > 0) {
+        w.push(sql`p.id in (${sql.join(f.ids.map((id) => sql`${id}::uuid`), sql`, `)})`);
+      }
+      if (f.tienda) w.push(sql`t.slug = ${f.tienda}`);
       if (f.q) {
         const q = `%${f.q}%`;
         w.push(sql`(p.nombre ilike ${q} or p.marca ilike ${q} or t.nombre ilike ${q})`);
       }
       if (soloOfertas) w.push(sql`p.mostrar_precio_publico = true and pr.oferta is not null`);
+      if (f.min !== undefined) {
+        w.push(sql`p.mostrar_precio_publico = true and coalesce(pr.oferta, pr.precio_min) >= ${f.min}`);
+      }
+      if (f.max !== undefined) {
+        w.push(sql`p.mostrar_precio_publico = true and coalesce(pr.oferta, pr.precio_min) <= ${f.max}`);
+      }
       if (f.stock) {
         w.push(sql`(
           select coalesce(sum(m.cantidad), 0)
@@ -184,6 +198,8 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
         : soloOfertas
           ? sql`pr.descuento desc nulls last, p.updated_at desc`
           : sql`p.created_at desc`;
+      const limitCount = f.ids ? f.ids.length : POR_PAGINA + 1;
+      const offsetCount = f.ids ? 0 : (f.pag - 1) * POR_PAGINA;
       const r = await tx.execute(sql`
         select p.id, p.nombre, p.slug, p.marca, p.promo, p.oferta_hasta,
                p.mostrar_precio_publico, p.mostrar_stock_publico,
@@ -216,8 +232,11 @@ export function buscarProductos(f: Filtros, soloOfertas = false) {
           ) pr
           ${donde(w)}
          order by ${orden}
-         limit ${POR_PAGINA + 1} offset ${(f.pag - 1) * POR_PAGINA}`);
+         limit ${limitCount} offset ${offsetCount}`);
       const lista = filas<ProductoDirectorio>(r);
+      if (f.ids) {
+        return { lista, hayMas: false };
+      }
       return { lista: lista.slice(0, POR_PAGINA), hayMas: lista.length > POR_PAGINA };
     }),
   );
