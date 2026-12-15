@@ -17,6 +17,15 @@ import * as r12 from "@/lib/api-app-rutas/tiendas";
 import * as r13 from "@/lib/api-app-rutas/tiendas__slug__catalogo";
 import * as r14 from "@/lib/api-app-rutas/tiendas__slug__sync";
 import * as r15 from "@/lib/api-app-rutas/clasificados";
+import * as r16 from "@/lib/api-app-rutas/favoritos__productoId";
+import * as r17 from "@/lib/api-app-rutas/carrito__productoId";
+import * as r18 from "@/lib/api-app-rutas/favoritos";
+import * as r19 from "@/lib/api-app-rutas/carrito";
+import * as r20 from "@/lib/api-app-rutas/sincronizar";
+import * as r21 from "@/lib/api-app-rutas/cuenta__registro";
+import * as r22 from "@/lib/api-app-rutas/cuenta__ingresar";
+import * as r23 from "@/lib/api-app-rutas/cuenta__salir";
+import * as r24 from "@/lib/api-app-rutas/cuenta__restablecer";
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 type Modulo = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE", Handler>>;
@@ -38,6 +47,15 @@ const RUTAS: { patron: string[]; mod: Modulo }[] = [
   { patron: ["tiendas", "[slug]", "suscripcion"], mod: r11 as Modulo },
   { patron: ["tiendas"], mod: r12 as Modulo },
   { patron: ["clasificados"], mod: r15 as Modulo },
+  { patron: ["favoritos", "[productoId]"], mod: r16 as Modulo },
+  { patron: ["carrito", "[productoId]"], mod: r17 as Modulo },
+  { patron: ["favoritos"], mod: r18 as Modulo },
+  { patron: ["carrito"], mod: r19 as Modulo },
+  { patron: ["sincronizar"], mod: r20 as Modulo },
+  { patron: ["cuenta", "registro"], mod: r21 as Modulo },
+  { patron: ["cuenta", "ingresar"], mod: r22 as Modulo },
+  { patron: ["cuenta", "salir"], mod: r23 as Modulo },
+  { patron: ["cuenta", "restablecer"], mod: r24 as Modulo },
 ];
 
 function resolver(segmentos: string[]) {

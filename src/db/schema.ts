@@ -502,6 +502,46 @@ export const pagosSuscripcion = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Listas del cliente (favoritos y carrito). Pertenecen al usuario, no a una   */
+/* tienda. La API filtra por usuario_id; el rol de tienda no tiene acceso.     */
+/* -------------------------------------------------------------------------- */
+
+export const favoritos = pgTable(
+  "favoritos",
+  {
+    usuarioId: text("usuario_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => productos.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "favoritos_pk", columns: [t.usuarioId, t.productoId] }),
+    index("favoritos_usuario_idx").on(t.usuarioId, t.createdAt),
+  ],
+);
+
+export const carritoLineas = pgTable(
+  "carrito_lineas",
+  {
+    usuarioId: text("usuario_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => productos.id, { onDelete: "cascade" }),
+    cantidad: integer("cantidad").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "carrito_lineas_pk", columns: [t.usuarioId, t.productoId] }),
+    check("carrito_lineas_cantidad_ck", sql`${t.cantidad} >= 1 AND ${t.cantidad} <= 999`),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Analítica de la vitrina (contadores por día, sin datos personales)          */
 /* -------------------------------------------------------------------------- */
 
