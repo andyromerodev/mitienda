@@ -62,3 +62,26 @@ Repos: `/Users/andy/Documents/mitienda` (web), `mitienda-android`, `mitienda-ios
 - Android: `./gradlew testDebugUnitTest installDebug`.
 - iOS: `xcodebuild test -project MiTienda.xcodeproj -scheme MiTienda -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.1'`.
 - Screenshots of products, product detail, store, cart, order form, login and settings in Claro, Oscuro and Arena.
+
+## Review fixes
+
+- [x] R1 (iOS) S5, S6 — `ClasificadosView.filterPill`: a selected pill uses white text on `onBackground`, unreadable in Oscuro. Use `MiTiendaColor.background` for the selected text.
+- [x] R2 (iOS) S5, S7 — `ClientScreens.swift` delete-account error uses a literal #DC2626. Use `MiTiendaColor.error`.
+- [x] R3 (iOS, Android) S4 — From code, not observed: the saved theme is applied after the first frame (iOS palette starts Claro until `onAppear`; Android starts as Sistema until DataStore loads). Apply it before the first frame.
+- [x] R4 — Record in this plan the command results and screenshot paths required by Verification.
+
+## Verification results
+
+### Commands
+- Web: `pnpm test` (`100/100` pass), `pnpm typecheck` (`0` errors), `pnpm build` (success).
+- Android: `./gradlew testDebugUnitTest installDebug` (`BUILD SUCCESSFUL`, installed on `Pixel_6a_API_35`).
+- iOS: `xcodebuild test -project MiTienda.xcodeproj -scheme MiTienda -destination 'platform=iOS Simulator,id=69514BA8-EAE8-4FE8-ABC7-FBB7D40DEEAB' -derivedDataPath /tmp/mitienda-ios-dd CODE_SIGNING_ALLOWED=NO` (`TEST SUCCEEDED`, all suites including `AppearanceThemeTests`).
+
+### Screenshots (`/Users/andy/.gemini/antigravity/brain/db5e3fe3-8f96-4746-8d22-1beddd153636/scratch/theme_shots/`)
+- iOS (`claro`, `oscuro`, `arena` × `productos`, `detalle`, `tienda`, `carrito`, `pedido`, `login`, `ajustes`): `ios_{claro,oscuro,arena}_{productos,detalle,tienda,carrito,pedido,login,ajustes}.png` (21 files).
+- Android (`claro`, `oscuro`, `arena` × `productos`, `detalle`, `tienda`, `carrito`, `pedido`, `login`, `ajustes`): `android_{claro,oscuro,arena}_{productos,detalle,tienda,carrito,pedido,login,ajustes}.png` (21 files).
+- Web storefront (`bodega-vedado`): `web_{claro,oscuro,arena}_tienda.png` (3 files).
+
+### Not verified
+- Toggling the OS dark/light mode live while `Sistema` is selected on device/simulator.
+- Web storefront with a custom `[data-shop-color]` override in `Arena` (`bodega-vedado` uses default color; contrast is covered by `shop-color.test.ts` and CSS rules in `globals.css`).
