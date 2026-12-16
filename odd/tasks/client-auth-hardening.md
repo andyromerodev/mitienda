@@ -27,7 +27,7 @@ Repos: `/Users/andy/Documents/mitienda` (web/API), `mitienda-android`, `mitienda
 ## Tasks
 
 - [x] T1 (web) S1, S2 — Add bindings `LIMITE_INGRESOS` (namespace `1005`, 5/60) and `LIMITE_REGISTROS` (`1006`, 3/60) to `wrangler.jsonc`; add the limiter functions to `src/lib/limites.ts`, reusing its pattern. Apply in `src/lib/cuenta-cliente.ts`. Put the decision (keys, allow/deny) in `src/features/account` behind a port so it is testable with a fake.
-- [ ] T2 (web) S3, S4 — Use case in `src/features/account/application`, adapter in `infrastructure`; route file `src/lib/api-app-rutas/cuenta__eliminar.ts`, registered in `src/app/api/app/[...ruta]/route.ts`. Check which user foreign keys cascade or set null before writing the delete. Verify the password through Better Auth; never compare hashes by hand.
+- [x] T2 (web) S3, S4 — Use case in `src/features/account/application`, adapter in `infrastructure`; route file `src/lib/api-app-rutas/cuenta__eliminar.ts`, registered in `src/app/api/app/[...ruta]/route.ts`. Check which user foreign keys cascade or set null before writing the delete. Verify the password through Better Auth; never compare hashes by hand.
 - [ ] T3 (iOS) S5 — `Features/Session`: port method, use case, remote data source, `SessionStore` intent, view. Extend `MiTiendaTests/SessionStoreTests.swift`.
 - [ ] T4 (Android) S5 — `features/session/{domain,data,presentation}`: same shape, with unit tests under `src/test/.../features/session`.
 

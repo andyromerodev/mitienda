@@ -26,6 +26,7 @@ import * as r21 from "@/lib/api-app-rutas/cuenta__registro";
 import * as r22 from "@/lib/api-app-rutas/cuenta__ingresar";
 import * as r23 from "@/lib/api-app-rutas/cuenta__salir";
 import * as r24 from "@/lib/api-app-rutas/cuenta__restablecer";
+import * as r25 from "@/lib/api-app-rutas/cuenta__eliminar";
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 type Modulo = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE", Handler>>;
@@ -56,6 +57,7 @@ const RUTAS: { patron: string[]; mod: Modulo }[] = [
   { patron: ["cuenta", "ingresar"], mod: r22 as Modulo },
   { patron: ["cuenta", "salir"], mod: r23 as Modulo },
   { patron: ["cuenta", "restablecer"], mod: r24 as Modulo },
+  { patron: ["cuenta", "eliminar"], mod: r25 as Modulo },
 ];
 
 function resolver(segmentos: string[]) {
