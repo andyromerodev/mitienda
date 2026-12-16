@@ -63,8 +63,18 @@
   --secondary: color-mix(in oklab, var(--shop-dark) 20%, #0a0a0a);
   --secondary-foreground: var(--shop-dark);
 }
+[data-shop-color].sand {
+  --primary: var(--shop-sand);
+  --primary-foreground: #ffffff;
+  --ring: var(--shop-sand);
+  --secondary: color-mix(in oklab, var(--shop-sand) 14%, #fbf5e6);
+  --secondary-foreground: var(--shop-sand);
+}
 #vitrina.dark {
   color-scheme: dark;
+}
+#vitrina.sand {
+  color-scheme: light;
 }
 
 /*
@@ -89,6 +99,14 @@
   --muted: #1e2024;
   --muted-foreground: #c4c6cf;
   --border: color-mix(in oklab, #e3e2e6 16%, transparent);
+}
+#vitrina.sand {
+  --background: #f4ecd8;
+  --foreground: #2b2418;
+  --card: #fbf5e6;
+  --muted: #fbf5e6;
+  --muted-foreground: #5c5240;
+  --border: #ddd0b3;
 }
 #vitrina [data-barra-inferior] {
   border-top-color: transparent;
