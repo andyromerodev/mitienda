@@ -39,3 +39,14 @@ Repos: `/Users/andy/Documents/mitienda` (web), `mitienda-android`, `mitienda-ios
 - iOS: `xcodebuild test -project MiTienda.xcodeproj -scheme MiTienda -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.1'`.
 - On simulator, emulator and browser, record a short video of each change of screen (tabs, product, store, login, auth modes, back gesture) and check: no flash, no jump, no lost scroll.
 - Report each command with its result and the specs covered.
+
+## Review fixes (Claude, 2026-12-16)
+
+Verdict: S2 met on iOS; S1, S3, S4, S5 have gaps. Tests and builds pass in the three repos.
+
+- [x] R1 (web, S5) — No animation runs: navigating `/clasificados` -> `/ofertas` never calls `document.startViewTransition`. The `<ViewTransition>` lives in a layout that persists, so `enter`/`exit` never fire and `default="none"` disables `update`. Read `node_modules/next/dist/docs/01-app/02-guides/view-transitions.md` and verify in a browser that the call happens, in the directory and in the storefront.
+- [ ] R2 (iOS, S1) — Swipe from the left edge does not go back, neither on product detail nor on login (hidden navigation bar / back button). Restore the gesture on every pushed screen, including store detail.
+- [ ] R3 (iOS, S4) — Nothing handles reduced motion for pushes. With Reduce Motion on, replace the slide with a fade.
+- [ ] R4 (Android, S3) — Only the title and subtitle cross-fade between login, signup and forgot password; fields, button and links jump. Fade the whole form without losing typed values, and remove the now unused `title` and `subtitle` in `LoginScreen.kt`.
+- [ ] R5 (Android, S2) — The floating search bar appears and disappears instantly when switching tabs; fade it with the content.
+- [ ] R6 — Record the videos the plan asks for and give their paths.

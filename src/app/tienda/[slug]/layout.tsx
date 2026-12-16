@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense, ViewTransition } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { Heart, MessageCircle } from "lucide-react";
 import { baseVitrina, categoriasVitrina, enlaceWhatsapp, tiendaPublica } from "@/lib/vitrina";
@@ -87,9 +87,7 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 p-4">
-        <ViewTransition enter="fade-in" exit="fade-out" default="none">
-          {children}
-        </ViewTransition>
+        {children}
       </main>
       <footer className="text-muted-foreground px-4 py-6 text-center text-sm leading-normal">
         {tienda.direccion && <p>{tienda.direccion}</p>}
