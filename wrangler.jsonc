@@ -31,7 +31,11 @@
     // Pedidos por WhatsApp desde la vitrina, por tienda e IP (src/app/tienda/[slug]/acciones.ts).
     { "name": "LIMITE_PEDIDOS", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
     // Eventos de analítica de la vitrina (visitas y clics a WhatsApp), por tienda e IP (src/app/api/vitrina/evento).
-    { "name": "LIMITE_EVENTOS", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
+    { "name": "LIMITE_EVENTOS", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } },
+    // Intentos de ingreso y eliminación de cuenta de cliente, por IP y por correo (src/lib/limites.ts).
+    { "name": "LIMITE_INGRESOS", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } },
+    // Intentos de registro de cuenta de cliente, por IP y por correo (src/lib/limites.ts).
+    { "name": "LIMITE_REGISTROS", "namespace_id": "1006", "simple": { "limit": 3, "period": 60 } }
   ],
 
   // Variables públicas (no secretas). Los secretos van con `wrangler secret put`:

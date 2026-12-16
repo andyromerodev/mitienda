@@ -3,12 +3,21 @@ import { APIError } from "better-auth/api";
 import { getAuth } from "@/lib/auth";
 import {
   FORGOT_PASSWORD_NEUTRAL_MESSAGE,
+  parseDeleteAccountInput,
   parseForgotPasswordInput,
   parseLoginInput,
   parseSignupInput,
   translateAuthError,
 } from "@/features/account/domain/client-auth";
-import { ErrorApi } from "@/lib/api-app";
+import { clientIpFromHeaders } from "@/features/account/domain/auth-rate-limit";
+import { deleteClientAccount } from "@/features/account/application/delete-client-account";
+import {
+  checkClientLoginRateLimit,
+  checkClientSignupRateLimit,
+} from "@/features/account/application/rate-limit-client-auth";
+import { betterAuthAccountDeletionGateway } from "@/features/account/infrastructure/better-auth-account-deletion";
+import { cloudflareAuthRateLimiter } from "@/features/account/infrastructure/cloudflare-auth-rate-limiter";
+import { ErrorApi, usuarioApi } from "@/lib/api-app";
 
 type AuthUserPayload = {
   id: string;
@@ -71,6 +80,14 @@ async function handleAuthResponse(res: Response, successStatus: number): Promise
 export async function registrarCuentaCliente(req: Request): Promise<Response> {
   const parsed = parseSignupInput(await req.json().catch(() => null));
   if (!parsed.ok) throw new ErrorApi(400, parsed.error);
+  const limit = await checkClientSignupRateLimit(
+    cloudflareAuthRateLimiter,
+    clientIpFromHeaders(req.headers),
+    parsed.value.email,
+  );
+  if (!limit.allowed) {
+    return jsonWithCookies({ error: limit.error }, limit.status);
+  }
   try {
     const res = await getAuth().api.signUpEmail({
       body: {
@@ -90,6 +107,14 @@ export async function registrarCuentaCliente(req: Request): Promise<Response> {
 export async function ingresarCuentaCliente(req: Request): Promise<Response> {
   const parsed = parseLoginInput(await req.json().catch(() => null));
   if (!parsed.ok) throw new ErrorApi(400, parsed.error);
+  const limit = await checkClientLoginRateLimit(
+    cloudflareAuthRateLimiter,
+    clientIpFromHeaders(req.headers),
+    parsed.value.email,
+  );
+  if (!limit.allowed) {
+    return jsonWithCookies({ error: limit.error }, limit.status);
+  }
   try {
     const res = await getAuth().api.signInEmail({
       body: {
@@ -142,4 +167,24 @@ export async function solicitarRestablecerCuentaCliente(req: Request): Promise<R
     // Never reveal whether the email exists.
     return jsonWithCookies({ ok: true, mensaje: FORGOT_PASSWORD_NEUTRAL_MESSAGE }, 200);
   }
+}
+
+export async function eliminarCuentaCliente(req: Request): Promise<Response> {
+  const usuario = await usuarioApi(req);
+  const parsed = parseDeleteAccountInput(await req.json().catch(() => null));
+  if (!parsed.ok) throw new ErrorApi(400, parsed.error);
+
+  const result = await deleteClientAccount({
+    user: { id: usuario.id, email: usuario.email },
+    password: parsed.value.password,
+    ip: clientIpFromHeaders(req.headers),
+    headers: req.headers,
+    rateLimiter: cloudflareAuthRateLimiter,
+    gateway: betterAuthAccountDeletionGateway,
+  });
+
+  if (!result.ok) {
+    return jsonWithCookies({ error: result.error }, result.status);
+  }
+  return jsonWithCookies({ ok: true }, 200, result.cookieSource);
 }

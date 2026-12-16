@@ -78,6 +78,18 @@ export function parseForgotPasswordInput(body: unknown): ValidationResult<{ emai
   return { ok: true, value: { email: emailCheck.value } };
 }
 
+export function parseDeleteAccountInput(body: unknown): ValidationResult<{ password: string }> {
+  if (!body || typeof body !== "object") {
+    return { ok: false, error: "Escribe tu contraseña actual." };
+  }
+  const obj = body as Record<string, unknown>;
+  const password = readString(obj, "password", "contrasena");
+  if (!password) {
+    return { ok: false, error: "Escribe tu contraseña actual." };
+  }
+  return { ok: true, value: { password } };
+}
+
 export function translateAuthError(code?: string, status?: number): { status: number; message: string } {
   switch (code) {
     case "INVALID_EMAIL_OR_PASSWORD":

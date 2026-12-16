@@ -58,15 +58,13 @@ export async function frenarRafagas(usuarioId: string) {
 /** Correos de "olvidé mi contraseña" que puede recibir una cuenta en 24 horas. */
 export const MAX_CORREOS_RESTABLECER_POR_DIA = 5;
 
-/**
- * Freno para los pedidos de restablecer contraseña (binding `LIMITE_CORREOS`):
- * por IP y por correo, para que el formulario no sirva para mandar spam.
- * Devuelve false si hay que rechazar. Fuera de Cloudflare siempre deja pasar.
- */
-export async function permitirPedidoCorreo(claves: string[]): Promise<boolean> {
+async function permitirPorClaves(
+  binding: "LIMITE_CORREOS" | "LIMITE_INGRESOS" | "LIMITE_REGISTROS",
+  claves: string[],
+): Promise<boolean> {
   let limitador: LimitadorCF | undefined;
   try {
-    limitador = (getCloudflareContext().env as unknown as { LIMITE_CORREOS?: LimitadorCF }).LIMITE_CORREOS;
+    limitador = (getCloudflareContext().env as unknown as Record<string, LimitadorCF | undefined>)[binding];
   } catch {
     return true;
   }
@@ -76,6 +74,31 @@ export async function permitirPedidoCorreo(claves: string[]): Promise<boolean> {
     if (!success) return false;
   }
   return true;
+}
+
+/**
+ * Freno para los pedidos de restablecer contraseña (binding `LIMITE_CORREOS`):
+ * por IP y por correo, para que el formulario no sirva para mandar spam.
+ * Devuelve false si hay que rechazar. Fuera de Cloudflare siempre deja pasar.
+ */
+export function permitirPedidoCorreo(claves: string[]): Promise<boolean> {
+  return permitirPorClaves("LIMITE_CORREOS", claves);
+}
+
+/**
+ * Freno para ingresos y eliminación de cuenta cliente (binding `LIMITE_INGRESOS`, 5 por minuto).
+ * Fuera de Cloudflare siempre deja pasar.
+ */
+export function permitirIngresoCliente(claves: string[]): Promise<boolean> {
+  return permitirPorClaves("LIMITE_INGRESOS", claves);
+}
+
+/**
+ * Freno para registros de cuenta cliente (binding `LIMITE_REGISTROS`, 3 por minuto).
+ * Fuera de Cloudflare siempre deja pasar.
+ */
+export function permitirRegistroCliente(claves: string[]): Promise<boolean> {
+  return permitirPorClaves("LIMITE_REGISTROS", claves);
 }
 
 /**
