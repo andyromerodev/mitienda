@@ -273,3 +273,37 @@
     opacity: 0;
   }
 }
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes page-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-new(.fade-in) {
+  animation: 200ms ease-out both page-fade-in;
+}
+
+::view-transition-old(.fade-out) {
+  animation: 180ms ease-in both page-fade-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+}

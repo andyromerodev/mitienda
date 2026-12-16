@@ -86,7 +86,9 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 p-4">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 p-4">
+        {children}
+      </main>
       <footer className="text-muted-foreground px-4 py-6 text-center text-sm leading-normal">
         {tienda.direccion && <p>{tienda.direccion}</p>}
         <p>Tienda creada con MiTienda</p>

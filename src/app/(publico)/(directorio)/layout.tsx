@@ -29,7 +29,9 @@ export default async function DirectorioLayout({ children }: { children: React.R
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-16">
+        {children}
+      </main>
       <footer className="text-muted-foreground border-t px-4 py-6 text-center text-xs">
         <p>
           ¿Tienes un negocio?{" "}
