@@ -8,6 +8,12 @@ import {
   parseSignupInput,
   translateAuthError,
 } from "@/features/account/domain/client-auth";
+import { clientIpFromHeaders } from "@/features/account/domain/auth-rate-limit";
+import {
+  checkClientLoginRateLimit,
+  checkClientSignupRateLimit,
+} from "@/features/account/application/rate-limit-client-auth";
+import { cloudflareAuthRateLimiter } from "@/features/account/infrastructure/cloudflare-auth-rate-limiter";
 import { ErrorApi } from "@/lib/api-app";
 
 type AuthUserPayload = {
@@ -71,6 +77,14 @@ async function handleAuthResponse(res: Response, successStatus: number): Promise
 export async function registrarCuentaCliente(req: Request): Promise<Response> {
   const parsed = parseSignupInput(await req.json().catch(() => null));
   if (!parsed.ok) throw new ErrorApi(400, parsed.error);
+  const limit = await checkClientSignupRateLimit(
+    cloudflareAuthRateLimiter,
+    clientIpFromHeaders(req.headers),
+    parsed.value.email,
+  );
+  if (!limit.allowed) {
+    return jsonWithCookies({ error: limit.error }, limit.status);
+  }
   try {
     const res = await getAuth().api.signUpEmail({
       body: {
@@ -90,6 +104,14 @@ export async function registrarCuentaCliente(req: Request): Promise<Response> {
 export async function ingresarCuentaCliente(req: Request): Promise<Response> {
   const parsed = parseLoginInput(await req.json().catch(() => null));
   if (!parsed.ok) throw new ErrorApi(400, parsed.error);
+  const limit = await checkClientLoginRateLimit(
+    cloudflareAuthRateLimiter,
+    clientIpFromHeaders(req.headers),
+    parsed.value.email,
+  );
+  if (!limit.allowed) {
+    return jsonWithCookies({ error: limit.error }, limit.status);
+  }
   try {
     const res = await getAuth().api.signInEmail({
       body: {
