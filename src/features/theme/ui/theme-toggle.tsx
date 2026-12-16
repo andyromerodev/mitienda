@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
-import { isDark, nextPreference, parsePreference, type ThemePreference } from "../domain/theme-preference";
+import { Monitor, Moon, Palette, Sun } from "lucide-react";
+import { nextPreference, parsePreference, resolveTheme, type ThemePreference } from "../domain/theme-preference";
 import { STOREFRONT_ID, STORAGE_KEY } from "./theme-script";
 
-/** Storefront theme. The `dark` class goes on the storefront wrapper, never on <html>. */
+/** Storefront theme. Theme classes go on the storefront wrapper, never on <html>. */
 
 const listeners = new Set<() => void>();
 /** Used when storage is blocked. */
@@ -20,8 +20,12 @@ function read(): ThemePreference {
 }
 
 function apply() {
+  const el = document.getElementById(STOREFRONT_ID);
+  if (!el) return;
   const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  document.getElementById(STOREFRONT_ID)?.classList.toggle("dark", isDark(read(), systemDark));
+  const resolved = resolveTheme(read(), systemDark);
+  el.classList.toggle("dark", resolved === "dark");
+  el.classList.toggle("sand", resolved === "sand");
 }
 
 function subscribe(listener: () => void) {
@@ -55,9 +59,10 @@ const OPTIONS = {
   system: { icon: Monitor, label: "automático" },
   light: { icon: Sun, label: "claro" },
   dark: { icon: Moon, label: "oscuro" },
+  sand: { icon: Palette, label: "arena" },
 };
 
-/** One button that cycles automatic, light and dark. */
+/** One button that cycles automatic, light, dark and sand. */
 export function ThemeToggle() {
   const preference = useSyncExternalStore<ThemePreference>(subscribe, read, () => "system");
   const { icon: Icon, label } = OPTIONS[preference];
