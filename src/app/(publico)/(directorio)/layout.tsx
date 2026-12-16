@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { LayoutGrid, Percent } from "lucide-react";
 import { cookies } from "next/headers";
@@ -29,7 +30,11 @@ export default async function DirectorioLayout({ children }: { children: React.R
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-16">
+        <ViewTransition enter="fade-in" exit="fade-out" default="none">
+          {children}
+        </ViewTransition>
+      </main>
       <footer className="text-muted-foreground border-t px-4 py-6 text-center text-xs">
         <p>
           ¿Tienes un negocio?{" "}
