@@ -85,3 +85,9 @@ Repos: `/Users/andy/Documents/mitienda` (web), `mitienda-android`, `mitienda-ios
 ### Not verified
 - Toggling the OS dark/light mode live while `Sistema` is selected on device/simulator.
 - Web storefront with a custom `[data-shop-color]` override in `Arena` (`bodega-vedado` uses default color; contrast is covered by `shop-color.test.ts` and CSS rules in `globals.css`).
+
+## Review of the fixes (Claude)
+
+- R1-R3: verified. Tests pass; iOS Oscuro selected filter and theme after relaunch checked on the simulator.
+- R4: the iOS screenshots are not valid. The `claro` and `oscuro` files show Arena and are byte-identical to the `arena` ones. Claude spot-checked iOS Oscuro (products, cart, settings) and Claro (product detail) instead; the rest of iOS in Claro and Oscuro is unverified.
+
