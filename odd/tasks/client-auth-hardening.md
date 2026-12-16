@@ -44,3 +44,13 @@ Repos: `/Users/andy/Documents/mitienda` (web/API), `mitienda-android`, `mitienda
 - Deploying the Worker.
 - Email verification at signup.
 - A public web page to request account deletion (Google Play asks for one).
+
+## Review fixes (Claude, 2026-12-15)
+
+Verdict: S1-S4 met; S5 met with the gaps below. Web 100/100 tests and typecheck pass; iOS tests pass.
+
+- [x] R1 (Android) — The delete password field in `shell/ClientScreens.kt` has no `KeyboardOptions(keyboardType = KeyboardType.Password)`, so the keyboard may suggest or learn the password. Match `LoginScreen`.
+- [x] R2 (Android, already broken on `main`) — `ProductDetailViewModelTest.kt` does not compile: its `IClassifiedsRepository` fake lacks `override suspend fun hydrateByIds(ids: List<String>) = Unit`. Add it in its own commit.
+- [x] R3 (both apps) — Block swipe-to-dismiss on the delete sheet while deleting (`interactiveDismissDisabled` on iOS; `confirmValueChange` of the sheet state on Android), so an error cannot be lost. Not reproduced; verify on device.
+
+Verification: `./gradlew testDebugUnitTest`; on iOS use `-destination 'platform=iOS Simulator,name=iPhone 16,OS=18.1'`.
