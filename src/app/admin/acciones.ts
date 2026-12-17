@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/acceso";
@@ -8,9 +9,13 @@ import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones
 import { urlApp } from "@/lib/dominio";
 import { DIAS_PRUEBA } from "@/lib/limites";
 import { ApproveStoreUseCase } from "@/features/store-approval/application/approve-store";
+import { ChangeStoreStatusUseCase } from "@/features/store-approval/application/change-store-status";
 import { RejectStoreUseCase } from "@/features/store-approval/application/reject-store";
 import { BrevoStoreApprovalMailerImpl } from "@/features/store-approval/infrastructure/brevo-store-approval-mailer";
-import { DrizzleStoreApprovalRepositoryImpl } from "@/features/store-approval/infrastructure/drizzle-store-approval-repository";
+import {
+  DrizzleStoreApprovalRepositoryImpl,
+  DrizzleStoreStatusRepositoryImpl,
+} from "@/features/store-approval/infrastructure/drizzle-store-approval-repository";
 
 /** Aprueba un pago: activa la tienda y extiende el plan desde hoy o desde el vencimiento vigente. */
 export async function aprobarPago(pagoId: string, _: EstadoAccion): Promise<EstadoAccion> {
@@ -63,15 +68,16 @@ export async function rechazarPago(pagoId: string, _: EstadoAccion, datos: FormD
 }
 
 export async function cambiarEstadoTienda(tiendaId: string, estado: "activa" | "suspendida", _: EstadoAccion): Promise<EstadoAccion> {
+  let result: EstadoAccion;
   try {
     await requireAdmin();
-    await db().update(schema.tiendas).set({ estado }).where(eq(schema.tiendas.id, tiendaId));
+    result = await new ChangeStoreStatusUseCase(new DrizzleStoreStatusRepositoryImpl()).execute(tiendaId, estado);
   } catch (e) {
     if (esErrorDeNext(e)) throw e;
     return { error: mensajeDeError(e) };
   }
   revalidatePath("/admin/tiendas");
-  return { ok: estado === "suspendida" ? "Tienda suspendida." : "Tienda reactivada." };
+  return result;
 }
 
 export async function aprobarTienda(tiendaId: string, _: EstadoAccion): Promise<EstadoAccion> {
@@ -92,6 +98,9 @@ export async function aprobarTienda(tiendaId: string, _: EstadoAccion): Promise<
     return { error: mensajeDeError(e) };
   }
   revalidatePath("/admin/tiendas");
+  if (result && "ok" in result && result.ok) {
+    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}`);
+  }
   return result;
 }
 
@@ -110,5 +119,8 @@ export async function rechazarTienda(tiendaId: string, _: EstadoAccion, datos: F
     return { error: mensajeDeError(e) };
   }
   revalidatePath("/admin/tiendas");
+  if (result && "ok" in result && result.ok) {
+    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}`);
+  }
   return result;
 }
