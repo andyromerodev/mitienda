@@ -43,11 +43,9 @@ export function isPanelAccessible(estado: StoreStatus): boolean {
   return estado !== "pendiente";
 }
 
-/** Throws if a member tries to access panel pages or actions for a pending store. */
-export function assertPanelMemberAccess(estado: StoreStatus, options?: { allowPending?: boolean }): void {
-  if (!options?.allowPending && !isPanelAccessible(estado)) {
-    throw new Error("Tu tienda está pendiente de aprobación.");
-  }
+/** Returns true when a member can access panel pages or actions (pending only when allowPending is set). */
+export function canAccessPanelMember(estado: StoreStatus, options?: { allowPending?: boolean }): boolean {
+  return Boolean(options?.allowPending || isPanelAccessible(estado));
 }
 
 /** Returns true when a store's storefront and products are publicly visible. */

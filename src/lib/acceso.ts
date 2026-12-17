@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getAuth } from "@/lib/auth";
 import type { Rol, Tienda } from "@/db/schema";
-import { assertPanelMemberAccess } from "@/features/store-approval/domain/store-approval";
+import { canAccessPanelMember } from "@/features/store-approval/domain/store-approval";
 
 /** Sesión actual (o null). Cacheada por request. */
 export const getSesion = cache(async () => {
@@ -63,8 +63,7 @@ export const requireMiembro = cache(
       .innerJoin(schema.tiendas, eq(schema.tiendas.id, schema.miembros.tiendaId))
       .where(and(eq(schema.tiendas.slug, slug), eq(schema.miembros.usuarioId, usuario.id)))
       .limit(1);
-    if (!fila) notFound();
-    assertPanelMemberAccess(fila.tienda.estado, options);
+    if (!fila || !canAccessPanelMember(fila.tienda.estado, options)) notFound();
     if (roles && !roles.includes(fila.rol)) {
       throw new Error("No tienes permiso para esta acción.");
     }

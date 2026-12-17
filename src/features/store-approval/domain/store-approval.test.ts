@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  assertPanelMemberAccess,
+  canAccessPanelMember,
   canChangeStoreStatus,
   canCreateStore,
   computeTrialExpiration,
@@ -77,21 +77,18 @@ describe("store-approval domain", () => {
     });
   });
 
-  describe("assertPanelMemberAccess", () => {
-    it("throws when store is pending and allowPending is not set", () => {
-      assert.throws(
-        () => assertPanelMemberAccess("pendiente"),
-        { message: "Tu tienda está pendiente de aprobación." },
-      );
+  describe("canAccessPanelMember", () => {
+    it("returns false when store is pending and allowPending is not set", () => {
+      assert.equal(canAccessPanelMember("pendiente"), false);
     });
 
-    it("allows pending store when allowPending is true (for layout waiting page)", () => {
-      assert.doesNotThrow(() => assertPanelMemberAccess("pendiente", { allowPending: true }));
+    it("returns true for pending store when allowPending is true (for layout waiting page)", () => {
+      assert.equal(canAccessPanelMember("pendiente", { allowPending: true }), true);
     });
 
-    it("allows non-pending stores", () => {
-      assert.doesNotThrow(() => assertPanelMemberAccess("prueba"));
-      assert.doesNotThrow(() => assertPanelMemberAccess("activa"));
+    it("returns true for non-pending stores", () => {
+      assert.equal(canAccessPanelMember("prueba"), true);
+      assert.equal(canAccessPanelMember("activa"), true);
     });
   });
 
