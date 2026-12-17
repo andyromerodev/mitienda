@@ -27,18 +27,18 @@ export async function deleteAccountByCredentials(
     return { ok: false, status: limit.status, error: limit.error };
   }
 
-  const userId = email && input.password
+  const auth = email && input.password
     ? await input.gateway.authenticate(email, input.password, input.headers)
     : null;
-  if (!userId) {
+  if (!auth) {
     return { ok: false, status: 400, error: INVALID_CREDENTIALS_MESSAGE };
   }
 
-  if (await input.gateway.hasStoreMembership(userId)) {
-    await input.gateway.clearSession(input.headers);
+  if (await input.gateway.hasStoreMembership(auth.userId)) {
+    await input.gateway.clearSession(input.headers, auth.sessionToken);
     return { ok: false, status: 409, error: STORE_ADMIN_DELETE_BLOCKED_MESSAGE };
   }
 
-  const cookieSource = await input.gateway.deleteUserAndClearSession(userId, input.headers);
+  const cookieSource = await input.gateway.deleteUserAndClearSession(auth.userId, input.headers);
   return { ok: true, status: 200, cookieSource };
 }

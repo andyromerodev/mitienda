@@ -34,7 +34,7 @@ test("deleteClientAccount returns 429 when rate limited without calling gateway"
     },
     async authenticate() {
       called = true;
-      return "u1";
+      return { userId: "u1" };
     },
     async clearSession() {
       called = true;
@@ -70,7 +70,7 @@ test("deleteClientAccount returns 409 when user has store membership", async () 
       return true;
     },
     async authenticate() {
-      return "u1";
+      return { userId: "u1" };
     },
     async clearSession() {
       return undefined;
@@ -144,7 +144,7 @@ test("deleteClientAccount deletes user and returns cookie response on valid pass
       return true;
     },
     async authenticate() {
-      return "u1";
+      return { userId: "u1" };
     },
     async clearSession() {
       return undefined;

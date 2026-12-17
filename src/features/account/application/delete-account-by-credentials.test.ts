@@ -35,7 +35,7 @@ test("deleteAccountByCredentials returns 429 when rate limited without calling g
     },
     async authenticate() {
       called = true;
-      return "u1";
+      return { userId: "u1" };
     },
     async clearSession() {
       called = true;
@@ -114,10 +114,10 @@ test("deleteAccountByCredentials signs out and blocks when user is a store membe
     },
     async authenticate() {
       calls.push("authenticate");
-      return "u1";
+      return { userId: "u1", sessionToken: "tok-1" };
     },
-    async clearSession() {
-      calls.push("clearSession");
+    async clearSession(_headers, sessionToken) {
+      calls.push(`clearSession:${sessionToken}`);
       return undefined;
     },
     async deleteUserAndClearSession() {
@@ -140,7 +140,7 @@ test("deleteAccountByCredentials signs out and blocks when user is a store membe
     status: 409,
     error: STORE_ADMIN_DELETE_BLOCKED_MESSAGE,
   });
-  assert.deepEqual(calls, ["authenticate", "hasStoreMembership", "clearSession"]);
+  assert.deepEqual(calls, ["authenticate", "hasStoreMembership", "clearSession:tok-1"]);
 });
 
 test("deleteAccountByCredentials runs checks in order and deletes on success", async () => {
@@ -156,7 +156,7 @@ test("deleteAccountByCredentials runs checks in order and deletes on success", a
     },
     async authenticate(email) {
       calls.push(`authenticate:${email}`);
-      return "u1";
+      return { userId: "u1" };
     },
     async clearSession() {
       calls.push("clearSession");
