@@ -66,6 +66,22 @@ Risk: database migration and access control. Claude reviews this phase before me
 - `pnpm test`, `pnpm typecheck`, `pnpm build`.
 - Local dev server and local DB with the migration applied: create a store (pending, waiting page, not in directory, `/tienda/{slug}` 404, API 403); approve (trial dates set, visible, panel works); create another and reject (deleted, account still logs in). Screenshots: waiting page, admin pending list.
 
+### Review (Claude, 2026-12-17)
+
+Verdict: PA-S1, S2, S4, S5, S6, S7 met in code; PA-S3 partly met; PA-S8 and the end-to-end run not shown.
+
+Checked: `pnpm test` 128/128, `pnpm typecheck` 0, `pnpm build` 0. `pnpm lint` has 1 error and 6 warnings, the same on `main` (not from this branch). Approve and reject only touch rows still `pendiente` (conditional update/delete in a transaction), so they are idempotent and cannot delete an approved store. `requireAdmin` guards both actions.
+
+#### Fixes
+
+- [ ] PA-R1 (PA-S3, access) — The waiting page lives only in `src/app/panel/[slug]/layout.tsx`. Server Actions under `/panel/[slug]` (26 call sites) use `requireMiembro`, which does not check `estado`, so a member of a pending store can still run them by posting the action directly (create products, invite team, change settings). Enforce it in `requireMiembro` (`src/lib/acceso.ts`): throw "Tu tienda está pendiente de aprobación." when `!isPanelAccessible(tienda.estado)`. The layout needs the store to render the waiting page: give it a separate lookup (or an explicit option such as `{ allowPending: true }` used only by the layout). Test: an action on a pending store is rejected; the layout still shows the waiting page.
+- [ ] PA-R2 (admin guard) — `cambiarEstadoTienda` (`src/app/admin/acciones.ts`) can move a pending store to `activa` or `suspendida`; the UI hides it, the server does not. Reject when the current state is `pendiente` ("Apruébala o recházala primero."), with a test.
+- [ ] PA-R3 (clean code) — `ApproveStoreUseCase` and `RejectStoreUseCase` call the domain transitions with the literal `"pendiente"`, so `changed: false` can never happen and the domain check is dead code; the real guard is the repository's `where estado = 'pendiente'`. Either read the current state and pass it to the transition, or drop the transition call and keep the domain only for `reason` validation and the trial date. Keep the existing tests meaningful.
+- [ ] PA-R4 (PA-S8, report) — List every query that filters by `estado` or `planVenceEn` and how it treats `pendiente` (at least: `suscripcionVigente`, `src/lib/directorio.ts` for stores, products and `ids` lookups, sitemap, `baseVitrina`, `misTiendas`, admin lists, `/api/app/tiendas`).
+- [ ] PA-R5 (verification) — Report the end-to-end run of the Verification section against a local database with migration `0014` applied, with the two screenshots. If no local database is available, say so; do not run it against Neon.
+
+Verification for the fixes: `pnpm test`, `pnpm typecheck`, `pnpm build`.
+
 ---
 
 ## P0 · Shared module (refactor only)
