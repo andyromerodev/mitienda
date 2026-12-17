@@ -2,14 +2,11 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, count, eq, gt } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "@/db";
 import { requireUsuario } from "@/lib/acceso";
 import { type EstadoAccion, mensajeDeError } from "@/lib/acciones";
 import { SUBDOMINIOS_RESERVADOS } from "@/lib/dominio";
 import {
-  DIAS_PRUEBA,
   MAX_TIENDAS_EN_PRUEBA_POR_USUARIO,
   MAX_TIENDAS_NUEVAS_POR_DIA,
   frenarRafagas,
@@ -18,6 +15,8 @@ import { CAMPO_TURNSTILE, verificarTurnstile } from "@/lib/turnstile";
 import { DEFAULT_COUNTRY, getCountryConfig, isValidCountry, isValidCurrencyForCountry } from "@/lib/countries";
 import { normalizeRegionForCountry } from "@/lib/locations";
 import { RUBROS, slugify } from "@/lib/utils";
+import { CreateStoreUseCase } from "@/features/store-approval/application/create-store";
+import { DrizzleStoreRequestRepositoryImpl } from "@/features/store-approval/infrastructure/drizzle-store-request-repository";
 
 const esquemaTienda = z.object({
   nombre: z.string().trim().min(2, "El nombre es muy corto").max(80),
@@ -61,49 +60,31 @@ export async function crearTienda(_: EstadoAccion, datos: FormData): Promise<Est
   try {
     await frenarRafagas(usuario.id);
 
-    const [{ enPrueba }] = await db()
-      .select({ enPrueba: count() })
-      .from(schema.miembros)
-      .innerJoin(schema.tiendas, eq(schema.tiendas.id, schema.miembros.tiendaId))
-      .where(and(eq(schema.miembros.usuarioId, usuario.id), eq(schema.miembros.rol, "dueno"), eq(schema.tiendas.estado, "prueba")));
-    if (enPrueba >= MAX_TIENDAS_EN_PRUEBA_POR_USUARIO) {
-      return { error: "Ya tienes una tienda en prueba. Elige un plan en ella para poder crear otra." };
-    }
-
-    const haceUnDia = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [{ nuevas }] = await db().select({ nuevas: count() }).from(schema.tiendas).where(gt(schema.tiendas.createdAt, haceUnDia));
-    if (nuevas >= MAX_TIENDAS_NUEVAS_POR_DIA) {
-      return {
-        error:
-          "Hoy ya se crearon muchas tiendas gratuitas. Si te interesa, escríbenos por WhatsApp al +51 938 179 890 (botón verde abajo) o vuelve a intentarlo en 24 horas.",
-      };
-    }
-
     const pais = isValidCountry(r.data.pais) ? r.data.pais : DEFAULT_COUNTRY;
     const moneda = isValidCurrencyForCountry(r.data.moneda, pais)
       ? r.data.moneda!
       : getCountryConfig(pais).defaultCurrency;
     const region = normalizeRegionForCountry(pais, r.data.departamento, r.data.provincia, r.data.distrito);
 
-    await db().transaction(async (tx) => {
-      const venceEn = new Date(Date.now() + DIAS_PRUEBA * 24 * 60 * 60 * 1000);
-      const [tienda] = await tx
-        .insert(schema.tiendas)
-        .values({
-          nombre: r.data.nombre,
-          slug: r.data.slug,
-          rubro: r.data.rubro,
-          whatsapp: r.data.whatsapp?.replace(/\D/g, "") || null,
-          pais,
-          moneda,
-          ...region,
-          estado: "prueba",
-          planId: "basico",
-          planVenceEn: venceEn,
-        })
-        .returning({ id: schema.tiendas.id });
-      await tx.insert(schema.miembros).values({ tiendaId: tienda.id, usuarioId: usuario.id, rol: "dueno" });
+    const useCase = new CreateStoreUseCase(new DrizzleStoreRequestRepositoryImpl(), {
+      maxPerUser: MAX_TIENDAS_EN_PRUEBA_POR_USUARIO,
+      dailyCap: MAX_TIENDAS_NUEVAS_POR_DIA,
     });
+    const created = await useCase.execute({
+      ownerId: usuario.id,
+      nombre: r.data.nombre,
+      slug: r.data.slug,
+      rubro: r.data.rubro,
+      whatsapp: r.data.whatsapp?.replace(/\D/g, "") || null,
+      pais,
+      moneda,
+      departamento: region.departamento,
+      provincia: region.provincia,
+      distrito: region.distrito,
+    });
+    if (!created.ok) {
+      return { error: created.error };
+    }
   } catch (e) {
     const msg = mensajeDeError(e);
     return { error: msg.startsWith("Ya existe") ? "Esa dirección ya está en uso, elige otra." : msg };

@@ -57,7 +57,10 @@ function filtroStock(): SQL {
 }
 
 function filtrosTienda(f: Filtros): SQL[] {
-  const w: SQL[] = [sql`exists (select 1 from productos p0 where p0.tienda_id = t.id)`];
+  const w: SQL[] = [
+    sql`t.estado <> 'pendiente'`,
+    sql`exists (select 1 from productos p0 where p0.tienda_id = t.id)`,
+  ];
   if (f.pais) w.push(sql`t.pais = ${f.pais}`);
   if (f.rubro) w.push(sql`t.rubro = ${f.rubro}`);
   if (f.dist) w.push(sql`t.distrito = ${f.dist}`);
