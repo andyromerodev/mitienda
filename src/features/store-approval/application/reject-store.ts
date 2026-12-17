@@ -28,7 +28,7 @@ export class RejectStoreUseCase {
           reason: validated.reason,
         });
       } catch {
-        return { ok: "Rechazada, pero no se pudo enviar el correo." };
+        return { ok: "Rechazada, pero no se pudo enviar el correo.", warning: true };
       }
     }
 

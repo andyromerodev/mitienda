@@ -98,7 +98,7 @@ describe("ApproveStoreUseCase", () => {
     const result = await useCase.execute("store-1", now);
 
     assert.equal(approvedCalls.length, 1);
-    assert.deepEqual(result, { ok: "Aprobada, pero no se pudo enviar el correo." });
+    assert.deepEqual(result, { ok: "Aprobada, pero no se pudo enviar el correo.", warning: true });
   });
 });
 
@@ -149,6 +149,6 @@ describe("RejectStoreUseCase", () => {
     const result = await useCase.execute("store-1", "Motivo válido");
 
     assert.deepEqual(rejectedCalls, ["store-1"]);
-    assert.deepEqual(result, { ok: "Rechazada, pero no se pudo enviar el correo." });
+    assert.deepEqual(result, { ok: "Rechazada, pero no se pudo enviar el correo.", warning: true });
   });
 });

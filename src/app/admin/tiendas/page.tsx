@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, count, desc, eq } from "drizzle-orm";
-import { CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireAdmin, suscripcionVigente } from "@/lib/acceso";
 import { getCountryConfig } from "@/lib/countries";
@@ -16,9 +16,10 @@ import { aprobarTienda, cambiarEstadoTienda, rechazarTienda } from "../acciones"
 
 export default async function TiendasAdmin({ searchParams }: PageProps<"/admin/tiendas">) {
   await requireAdmin();
-  const { estado = "pendiente", aviso } = (await searchParams) as {
+  const { estado = "pendiente", aviso, tipo } = (await searchParams) as {
     estado?: "pendiente" | "todas";
     aviso?: string;
+    tipo?: "aviso" | "exito";
   };
   const filtro = estado === "todas" ? "todas" : "pendiente";
 
@@ -57,8 +58,20 @@ export default async function TiendasAdmin({ searchParams }: PageProps<"/admin/t
           </nav>
         </div>
         {aviso && (
-          <p role="status" className="text-success flex items-center gap-1.5 rounded-lg border border-current/20 bg-emerald-50/50 px-3 py-2 text-sm dark:bg-emerald-950/30">
-            <CheckCircle2 className="size-4 shrink-0" aria-hidden /> {aviso}
+          <p
+            role="status"
+            className={
+              tipo === "aviso"
+                ? "flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+                : "text-success flex items-center gap-1.5 rounded-lg border border-current/20 bg-emerald-50/50 px-3 py-2 text-sm dark:bg-emerald-950/30"
+            }
+          >
+            {tipo === "aviso" ? (
+              <AlertTriangle className="size-4 shrink-0" aria-hidden />
+            ) : (
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+            )}{" "}
+            {aviso}
           </p>
         )}
         {pendientes.length === 0 && <p className="text-muted-foreground text-sm">No hay solicitudes pendientes.</p>}

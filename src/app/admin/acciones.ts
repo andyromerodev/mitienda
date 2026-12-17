@@ -81,7 +81,7 @@ export async function cambiarEstadoTienda(tiendaId: string, estado: "activa" | "
 }
 
 export async function aprobarTienda(tiendaId: string, _: EstadoAccion): Promise<EstadoAccion> {
-  let result: EstadoAccion;
+  let result: Awaited<ReturnType<ApproveStoreUseCase["execute"]>>;
   try {
     await requireAdmin();
     const useCase = new ApproveStoreUseCase(
@@ -98,14 +98,15 @@ export async function aprobarTienda(tiendaId: string, _: EstadoAccion): Promise<
     return { error: mensajeDeError(e) };
   }
   revalidatePath("/admin/tiendas");
-  if (result && "ok" in result && result.ok) {
-    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}`);
+  if ("ok" in result && result.ok) {
+    const tipo = result.warning ? "aviso" : "exito";
+    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}&tipo=${tipo}`);
   }
   return result;
 }
 
 export async function rechazarTienda(tiendaId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
-  let result: EstadoAccion;
+  let result: Awaited<ReturnType<RejectStoreUseCase["execute"]>>;
   try {
     await requireAdmin();
     const motivo = String(datos.get("motivo") ?? "");
@@ -119,8 +120,9 @@ export async function rechazarTienda(tiendaId: string, _: EstadoAccion, datos: F
     return { error: mensajeDeError(e) };
   }
   revalidatePath("/admin/tiendas");
-  if (result && "ok" in result && result.ok) {
-    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}`);
+  if ("ok" in result && result.ok) {
+    const tipo = result.warning ? "aviso" : "exito";
+    redirect(`/admin/tiendas?estado=pendiente&aviso=${encodeURIComponent(result.ok)}&tipo=${tipo}`);
   }
   return result;
 }

@@ -1,7 +1,7 @@
 import { computeTrialExpiration } from "../domain/store-approval";
 import type { IStoreApprovalMailer, IStoreApprovalRepository } from "./ports";
 
-export type ApprovalActionResult = { ok: string } | { error: string };
+export type ApprovalActionResult = { ok: string; warning?: boolean } | { error: string };
 
 export class ApproveStoreUseCase {
   constructor(
@@ -29,7 +29,7 @@ export class ApproveStoreUseCase {
           panelUrl: this.config.panelUrlForSlug(approved.slug),
         });
       } catch {
-        return { ok: "Aprobada, pero no se pudo enviar el correo." };
+        return { ok: "Aprobada, pero no se pudo enviar el correo.", warning: true };
       }
     }
 
