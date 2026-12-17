@@ -37,6 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: urlApp("/"), changeFrequency: "weekly", priority: 1 },
     { url: urlApp("/clasificados"), changeFrequency: "daily", priority: 0.9 },
     { url: urlApp("/ofertas"), changeFrequency: "daily", priority: 0.9 },
+    { url: urlApp("/privacidad"), changeFrequency: "monthly", priority: 0.4 },
+    { url: urlApp("/eliminar-cuenta"), changeFrequency: "monthly", priority: 0.3 },
     ...vigentes.map((t) => ({
       url: urlTienda(t.slug),
       lastModified: ultimoCambio.get(t.id) ?? t.createdAt,

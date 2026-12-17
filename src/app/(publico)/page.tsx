@@ -356,12 +356,18 @@ export default function Inicio() {
           </section>
 
           <footer className="text-muted-foreground border-t py-8 pb-24 text-center text-sm sm:pb-8">
-            <div className="mb-3 flex justify-center gap-6">
+            <div className="mb-3 flex flex-wrap justify-center gap-6">
               <Link href="/clasificados" className="hover:text-foreground transition-colors">
                 Clasificados
               </Link>
               <Link href="/ofertas" className="hover:text-foreground transition-colors">
                 Ofertas
+              </Link>
+              <Link href="/privacidad" className="hover:text-foreground transition-colors">
+                Privacidad
+              </Link>
+              <Link href="/eliminar-cuenta" className="hover:text-foreground transition-colors">
+                Eliminar cuenta
               </Link>
             </div>
             © {new Date().getFullYear()} MiTienda · Hecho en Perú para los negocios del Perú
