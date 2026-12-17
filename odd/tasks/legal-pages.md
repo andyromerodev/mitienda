@@ -44,7 +44,7 @@ The app stores require a public privacy policy, and Google Play requires a web p
 
 - [x] T1 S2, S3, S5: use case with tests (order of checks, rate limit, bad credentials, store member signs out, success).
 - [x] T2 S2, S3: page, form and Server Action for `/eliminar-cuenta`.
-- [ ] T3 S1: `/privacidad`.
+- [x] T3 S1: `/privacidad`.
 - [ ] T4 S4: footer links and sitemap.
 
 ## Verification
