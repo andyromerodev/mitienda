@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const vigentes = await db()
     .select({ id: tiendas.id, slug: tiendas.slug, logoUrl: tiendas.logoUrl, createdAt: tiendas.createdAt })
     .from(tiendas)
-    .where(and(ne(tiendas.estado, "suspendida"), gt(tiendas.planVenceEn, new Date())));
+    .where(and(ne(tiendas.estado, "pendiente"), ne(tiendas.estado, "suspendida"), gt(tiendas.planVenceEn, new Date())));
 
   const filas = vigentes.length
     ? await db()

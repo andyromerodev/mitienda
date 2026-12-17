@@ -85,7 +85,7 @@ export const verification = pgTable("verification", {
 /*  Plataforma: planes, tiendas y miembros                                     */
 /* -------------------------------------------------------------------------- */
 
-export const estadoTienda = pgEnum("estado_tienda", ["prueba", "activa", "vencida", "suspendida"]);
+export const estadoTienda = pgEnum("estado_tienda", ["pendiente", "prueba", "activa", "vencida", "suspendida"]);
 export const rolMiembro = pgEnum("rol_miembro", ["dueno", "empleado", "cajero", "almacen"]);
 
 export const planes = pgTable("planes", {

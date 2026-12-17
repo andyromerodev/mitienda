@@ -21,10 +21,12 @@ export default async function NuevaTienda() {
       <Card>
         <CardHeader>
           <CardTitle>Crea tu tienda</CardTitle>
-          <CardDescription>Tienes {DIAS_PRUEBA} días de prueba gratis, con hasta {LIMITES_PRUEBA.productos} productos. Luego pagas por Yape.</CardDescription>
+          <CardDescription>
+            Revisaremos tu solicitud y te avisaremos por correo. Al aprobarla tendrás {DIAS_PRUEBA} días de prueba gratis, con hasta {LIMITES_PRUEBA.productos} productos.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Formulario action={crearTienda} boton="Crear tienda" enviando="Creando tienda…">
+          <Formulario action={crearTienda} boton="Enviar solicitud" enviando="Enviando solicitud…">
             <Campo label="Nombre del negocio" htmlFor="nombre">
               <Input id="nombre" name="nombre" required placeholder="Repuestos El Rápido" />
             </Campo>

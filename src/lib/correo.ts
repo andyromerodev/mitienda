@@ -56,3 +56,39 @@ Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.`;
 </div>`;
   return { asunto: "Cambia tu contraseña de MiTienda", html, texto };
 }
+
+export function correoTiendaAprobada(nombre: string, tiendaNombre: string, urlPanel: string) {
+  const saludo = nombre ? `Hola ${nombre},` : "Hola,";
+  const texto = `${saludo}
+
+Tu tienda «${tiendaNombre}» fue aprobada en MiTienda. Ya puedes entrar a tu panel para cargar tus productos y configurar tu vitrina:
+
+${urlPanel}`;
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">
+  <h1 style="font-size:20px;margin:0 0 16px">Tu tienda fue aprobada</h1>
+  <p>${escapar(saludo)}</p>
+  <p>Tu tienda <strong>${escapar(tiendaNombre)}</strong> fue aprobada en MiTienda. Ya puedes entrar a tu panel para cargar tus productos y configurar tu vitrina.</p>
+  <p style="margin:24px 0"><a href="${escapar(urlPanel)}" style="background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Ir a mi panel</a></p>
+  <p style="font-size:13px;color:#555">Si el botón no funciona, copia este enlace en tu navegador:<br><span style="word-break:break-all">${escapar(urlPanel)}</span></p>
+</div>`;
+  return { asunto: "Tu tienda fue aprobada", html, texto };
+}
+
+export function correoTiendaRechazada(nombre: string, tiendaNombre: string, motivo: string) {
+  const saludo = nombre ? `Hola ${nombre},` : "Hola,";
+  const texto = `${saludo}
+
+Revisamos tu solicitud para abrir la tienda «${tiendaNombre}» en MiTienda y por ahora no fue aprobada.
+
+Motivo: ${motivo}
+
+Si tienes dudas o quieres corregirlo, puedes respondernos o volver a enviar tu solicitud desde tu cuenta.`;
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">
+  <h1 style="font-size:20px;margin:0 0 16px">Solicitud no aprobada</h1>
+  <p>${escapar(saludo)}</p>
+  <p>Revisamos tu solicitud para abrir la tienda <strong>${escapar(tiendaNombre)}</strong> en MiTienda y por ahora no fue aprobada.</p>
+  <p style="background:#f5f5f5;padding:12px 16px;border-radius:8px"><strong>Motivo:</strong> ${escapar(motivo)}</p>
+  <p style="font-size:13px;color:#555">Si tienes dudas, contáctanos por soporte o vuelve a intentarlo más adelante.</p>
+</div>`;
+  return { asunto: "Tu solicitud de tienda no fue aprobada", html, texto };
+}

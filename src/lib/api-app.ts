@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getAuth } from "@/lib/auth";
 import type { EstadoAccion } from "@/lib/acciones";
 import type { Rol, Tienda } from "@/db/schema";
+import { isPanelAccessible } from "@/features/store-approval/domain/store-approval";
 
 /**
  * Utilidades de la API JSON para la app móvil (/api/app/*).
@@ -52,6 +53,9 @@ export async function miembroApi(req: Request, slug: string, roles?: Rol[]): Pro
     .where(and(eq(schema.tiendas.slug, slug), eq(schema.miembros.usuarioId, usuario.id)))
     .limit(1);
   if (!fila) throw new ErrorApi(404, "Tienda no encontrada.");
+  if (!isPanelAccessible(fila.tienda.estado)) {
+    throw new ErrorApi(403, "Tu tienda está pendiente de aprobación.");
+  }
   if (roles && !roles.includes(fila.rol)) throw new ErrorApi(403, "No tienes permiso para esta acción.");
   return { usuario, tienda: fila.tienda, rol: fila.rol };
 }

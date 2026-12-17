@@ -1,15 +1,49 @@
 import Link from "next/link";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle, Clock, ExternalLink } from "lucide-react";
 import { diasParaVencer, requireMiembro, suscripcionVigente } from "@/lib/acceso";
+import { enlaceSoporte } from "@/lib/contacto";
 import { urlTienda } from "@/lib/dominio";
 import { formatoFecha } from "@/lib/utils";
 import { NavPanel } from "@/components/nav-panel";
 import { BarraPanel } from "@/components/barra-panel";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { contarPedidosPendientes } from "@/lib/consultas";
+import { isPanelAccessible } from "@/features/store-approval/domain/store-approval";
 
 export default async function TiendaLayout({ children, params }: LayoutProps<"/panel/[slug]">) {
   const { slug } = await params;
-  const { tienda, rol, usuario } = await requireMiembro(slug);
+  const { tienda, rol, usuario } = await requireMiembro(slug, undefined, { allowPending: true });
+
+  if (!isPanelAccessible(tienda.estado)) {
+    const soporte = enlaceSoporte(`Hola, solicité la tienda "${tienda.nombre}" (${tienda.slug}) y quiero consultar su estado.`);
+    return (
+      <main className="mx-auto flex w-full max-w-lg flex-1 items-center p-4">
+        <Card className="w-full">
+          <CardHeader className="text-center">
+            <div className="bg-muted mx-auto mb-2 flex size-12 items-center justify-center rounded-full">
+              <Clock className="text-muted-foreground size-6" aria-hidden />
+            </div>
+            <CardTitle>Solicitud en revisión</CardTitle>
+            <CardDescription>
+              Tu solicitud para «{tienda.nombre}» está en revisión. Te avisaremos por correo cuando sea aprobada.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center gap-3">
+            <Button asChild className="w-full">
+              <a href={soporte} target="_blank" rel="noreferrer">
+                Consultar por WhatsApp
+              </a>
+            </Button>
+            <Link href="/panel" className="text-muted-foreground hover:text-foreground text-sm underline">
+              Volver a mis tiendas
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
   const vigente = suscripcionVigente(tienda);
   const diasRestantes = diasParaVencer(tienda);
   const pedidosPendientes = await contarPedidosPendientes(tienda.id);

@@ -1,10 +1,9 @@
 import type { Tienda } from "@/db/schema";
+import { isStorePubliclyVisible } from "@/features/store-approval/domain/store-approval";
 
 /** ¿La suscripción de la tienda está vigente? */
 export function suscripcionVigente(tienda: Tienda): boolean {
-  if (tienda.estado === "suspendida") return false;
-  if (!tienda.planVenceEn) return false;
-  return tienda.planVenceEn.getTime() > Date.now();
+  return isStorePubliclyVisible(tienda);
 }
 
 /** Días que faltan para que venza el plan (negativo si ya venció). */

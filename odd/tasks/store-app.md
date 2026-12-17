@@ -66,6 +66,33 @@ Risk: database migration and access control. Claude reviews this phase before me
 - `pnpm test`, `pnpm typecheck`, `pnpm build`.
 - Local dev server and local DB with the migration applied: create a store (pending, waiting page, not in directory, `/tienda/{slug}` 404, API 403); approve (trial dates set, visible, panel works); create another and reject (deleted, account still logs in). Screenshots: waiting page, admin pending list.
 
+### Review (Claude, 2026-12-17)
+
+Verdict: PA-S1, S2, S4, S5, S6, S7 met in code; PA-S3 partly met; PA-S8 and the end-to-end run not shown.
+
+Checked: `pnpm test` 128/128, `pnpm typecheck` 0, `pnpm build` 0. `pnpm lint` has 1 error and 6 warnings, the same on `main` (not from this branch). Approve and reject only touch rows still `pendiente` (conditional update/delete in a transaction), so they are idempotent and cannot delete an approved store. `requireAdmin` guards both actions.
+
+#### Fixes
+
+- [x] PA-R1 (PA-S3, access) — The waiting page lives only in `src/app/panel/[slug]/layout.tsx`. Server Actions under `/panel/[slug]` (26 call sites) use `requireMiembro`, which does not check `estado`, so a member of a pending store can still run them by posting the action directly (create products, invite team, change settings). Enforce it in `requireMiembro` (`src/lib/acceso.ts`): throw "Tu tienda está pendiente de aprobación." when `!isPanelAccessible(tienda.estado)`. The layout needs the store to render the waiting page: give it a separate lookup (or an explicit option such as `{ allowPending: true }` used only by the layout). Test: an action on a pending store is rejected; the layout still shows the waiting page. (`135b08d`)
+- [x] PA-R2 (admin guard) — `cambiarEstadoTienda` (`src/app/admin/acciones.ts`) can move a pending store to `activa` or `suspendida`; the UI hides it, the server does not. Reject when the current state is `pendiente` ("Apruébala o recházala primero."), with a test. (`884330d`)
+- [x] PA-R3 (clean code) — `ApproveStoreUseCase` and `RejectStoreUseCase` call the domain transitions with the literal `"pendiente"`, so `changed: false` can never happen and the domain check is dead code; the real guard is the repository's `where estado = 'pendiente'`. Either read the current state and pass it to the transition, or drop the transition call and keep the domain only for `reason` validation and the trial date. Keep the existing tests meaningful. (`135b08d`)
+- [x] PA-R4 (PA-S8, report) — Done in the implementer's report (2026-12-17): `suscripcionVigente`, RLS `app_publico` + `filtrosTienda` (clasificados, ofertas, `/api/app/clasificados`), sitemap, `tiendaPublica` 404, panel layout, `miembroApi` 403, `/api/app/tiendas`, per-user limit (`pendiente` or `prueba`), admin lists.
+- [x] PA-R5 (verification) — Run by Claude on 2026-12-17 against a temporary Neon branch `qa-store-approval` (from `desarrollo`, migration `0014` applied, branch deleted afterwards; launch config `web-qa-store-approval` in `.claude/launch.json` rebuilds it by name). Results: migration adds `pendiente`, existing 13 stores unchanged; new store is `pendiente` with `plan_vence_en` null; panel and sub-pages show only the waiting page; `/tienda/{slug}` 404; `/api/app/tiendas/{slug}/resumen` 403 with the expected message; `/api/app/tiendas` lists `estado: "pendiente"`; a second request by the same user shows "Ya tienes una tienda en revisión o en prueba."; admin list shows the request; approve → `prueba`, `plan_vence_en` = approval + 7 days, panel, storefront and API open; reject with reason → store deleted, the account still logs in.
+- [x] PA-R6 (PA-S7, found in the run) — After Aprobar or Rechazar the card disappears on revalidation, so the admin never sees the result message ("Tienda aprobada.", "Aprobada, pero no se pudo enviar el correo.", …). Show it where it survives the revalidation (a message at the top of `/admin/tiendas`, for example via a redirect with a query param or a toast). Test the email-failure message path. (`884330d`)
+- [x] PA-R7 (copy, found in the run) — `/panel/nueva` still says "Tienes 7 días de prueba gratis, con hasta 20 productos. Luego pagas por Yape." Explain the review: "Revisaremos tu solicitud y te avisaremos por correo. Al aprobarla tendrás 7 días de prueba gratis, con hasta 20 productos." (keep the numbers from the existing constants). Change the submit button to "Enviar solicitud". (`884330d`)
+
+Verification for the fixes: `pnpm test`, `pnpm typecheck`, `pnpm build`.
+
+#### Review of the fixes (Claude, 2026-12-17)
+
+PA-R1, R2, R3, R6, R7 verified in code. `pnpm test` 134/134, typecheck 0, build 0, lint unchanged from `main`. Re-ran on a temporary Neon branch (deleted afterwards): pending store sub-pages show only the waiting page; approve redirects with the banner "Aprobada, pero no se pudo enviar el correo." (local run, no mail delivery); copy and button updated.
+
+- [x] PA-R8 (logs, found in the run) — Every visit to a page under `/panel/{slug}` of a pending store logs a server error `Error: Tu tienda está pendiente de aprobación.` (pages render in parallel with the layout and call `requireMiembro` without `allowPending`). The user sees the waiting page, but production logs fill with false errors. In `requireMiembro`, when the store is pending and `allowPending` is not set, call `notFound()` instead of throwing an `Error`: it is a Next control-flow signal, is not logged as an error, and Server Actions rethrow it through `esErrorDeNext` (a pending owner never sees action forms, because the layout hides them). `miembroApi` keeps its 403 with the message. Update `assertPanelMemberAccess` and its tests accordingly (for example, return a boolean that `requireMiembro` turns into `notFound()`). Verify by visiting `/panel/{slug}/productos` of a pending store: waiting page shown, no error in the server log. (`541fc0c`)
+- [x] PA-R9 (UI, minor) — The `/admin/tiendas` banner always uses the success style and check icon, also for "Aprobada, pero no se pudo enviar el correo." and "Rechazada, pero no se pudo enviar el correo.". Use a warning style for those (pass a `tipo=aviso|exito` param or derive it from the result in the action). (`b2f5fd9`)
+
+Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on a temporary Neon branch (deleted afterwards) pending sub-pages show the waiting page with no server error logged, API 403, and the email-failure banner uses the warning style. PA review closed.
+
 ---
 
 ## P0 · Shared module (refactor only)

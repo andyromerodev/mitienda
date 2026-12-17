@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTiendaPorSlug, suscripcionVigente } from "@/lib/acceso";
+import { isStorePending } from "@/features/store-approval/domain/store-approval";
 import { slugDesdeHost } from "@/lib/dominio";
 import { conTienda } from "@/db";
 import { listarCategorias } from "@/lib/consultas";
@@ -16,7 +17,7 @@ export async function baseVitrina(slug: string): Promise<string> {
 /** Tienda visible al público o 404. */
 export const tiendaPublica = cache(async (slug: string) => {
   const tienda = await getTiendaPorSlug(slug);
-  if (!tienda) notFound();
+  if (!tienda || isStorePending(tienda.estado)) notFound();
   return { tienda, disponible: suscripcionVigente(tienda) };
 });
 
