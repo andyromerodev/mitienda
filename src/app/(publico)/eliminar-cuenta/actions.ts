@@ -5,11 +5,7 @@ import { deleteAccountByCredentials } from "@/features/account/application/delet
 import { clientIpFromHeaders } from "@/features/account/domain/auth-rate-limit";
 import { betterAuthAccountDeletionGateway } from "@/features/account/infrastructure/better-auth-account-deletion";
 import { cloudflareAuthRateLimiter } from "@/features/account/infrastructure/cloudflare-auth-rate-limiter";
-
-export type DeleteAccountFormState =
-  | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "success"; message: string };
+import type { DeleteAccountFormState } from "@/features/account/ui/delete-account-form";
 
 /** Server Action for self-service account deletion using email and password. */
 export async function requestAccountDeletion(

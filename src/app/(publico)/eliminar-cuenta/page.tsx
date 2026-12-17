@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeleteAccountForm } from "@/features/account/ui/delete-account-form";
 import { enlaceSoporte } from "@/lib/contacto";
+import { requestAccountDeletion } from "./actions";
 
 export const metadata: Metadata = {
   title: "Eliminar cuenta",
@@ -29,7 +30,7 @@ export default function EliminarCuentaPage() {
             </ul>
           </div>
 
-          <DeleteAccountForm />
+          <DeleteAccountForm action={requestAccountDeletion} />
 
           <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm">
             <Link href="/olvide-contrasena" className="text-foreground underline underline-offset-4">

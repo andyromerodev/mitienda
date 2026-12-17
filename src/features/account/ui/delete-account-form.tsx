@@ -4,13 +4,22 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { requestAccountDeletion, type DeleteAccountFormState } from "@/app/(publico)/eliminar-cuenta/actions";
+
+export type DeleteAccountFormState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "success"; message: string };
+
+export type DeleteAccountFormAction = (
+  prevState: DeleteAccountFormState,
+  formData: FormData,
+) => Promise<DeleteAccountFormState>;
 
 const INITIAL_STATE: DeleteAccountFormState = { status: "idle" };
 
 /** Client wrapper for pending, error, and confirmation state on /eliminar-cuenta. */
-export function DeleteAccountForm() {
-  const [state, formAction, isPending] = useActionState(requestAccountDeletion, INITIAL_STATE);
+export function DeleteAccountForm({ action }: { action: DeleteAccountFormAction }) {
+  const [state, formAction, isPending] = useActionState(action, INITIAL_STATE);
 
   if (state.status === "success") {
     return (
