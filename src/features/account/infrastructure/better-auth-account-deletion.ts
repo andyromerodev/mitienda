@@ -15,20 +15,25 @@ export const betterAuthAccountDeletionGateway: IAccountDeletionGateway = {
   },
 
   async verifyPassword(email: string, password: string, headers: Headers): Promise<boolean> {
+    return (await this.authenticate(email, password, headers)) !== null;
+  },
+
+  async authenticate(email: string, password: string, headers: Headers): Promise<string | null> {
     try {
       const res = await getAuth().api.signInEmail({
         body: { email, password },
         headers,
         asResponse: true,
       });
-      return res.ok;
+      if (!res.ok) return null;
+      const body = (await res.json()) as { user?: { id?: unknown } };
+      return typeof body.user?.id === "string" && body.user.id ? body.user.id : null;
     } catch {
-      return false;
+      return null;
     }
   },
 
-  async deleteUserAndClearSession(userId: string, headers: Headers): Promise<Response | undefined> {
-    await db().delete(schema.user).where(eq(schema.user.id, userId));
+  async clearSession(headers: Headers): Promise<Response | undefined> {
     try {
       return await getAuth().api.signOut({
         headers,
@@ -37,5 +42,10 @@ export const betterAuthAccountDeletionGateway: IAccountDeletionGateway = {
     } catch {
       return undefined;
     }
+  },
+
+  async deleteUserAndClearSession(userId: string, headers: Headers): Promise<Response | undefined> {
+    await db().delete(schema.user).where(eq(schema.user.id, userId));
+    return this.clearSession(headers);
   },
 };

@@ -32,6 +32,14 @@ test("deleteClientAccount returns 429 when rate limited without calling gateway"
       called = true;
       return true;
     },
+    async authenticate() {
+      called = true;
+      return "u1";
+    },
+    async clearSession() {
+      called = true;
+      return undefined;
+    },
     async deleteUserAndClearSession() {
       called = true;
       return undefined;
@@ -60,6 +68,12 @@ test("deleteClientAccount returns 409 when user has store membership", async () 
     },
     async verifyPassword() {
       return true;
+    },
+    async authenticate() {
+      return "u1";
+    },
+    async clearSession() {
+      return undefined;
     },
     async deleteUserAndClearSession() {
       deleted = true;
@@ -93,6 +107,12 @@ test("deleteClientAccount returns 400 on wrong password without deleting", async
     async verifyPassword() {
       return false;
     },
+    async authenticate() {
+      return null;
+    },
+    async clearSession() {
+      return undefined;
+    },
     async deleteUserAndClearSession() {
       deleted = true;
       return undefined;
@@ -122,6 +142,12 @@ test("deleteClientAccount deletes user and returns cookie response on valid pass
     },
     async verifyPassword() {
       return true;
+    },
+    async authenticate() {
+      return "u1";
+    },
+    async clearSession() {
+      return undefined;
     },
     async deleteUserAndClearSession(userId) {
       deletedUserId = userId;
