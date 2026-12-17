@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getAuth } from "@/lib/auth";
 import type { Rol, Tienda } from "@/db/schema";
+import { assertPanelMemberAccess } from "@/features/store-approval/domain/store-approval";
 
 /** Sesión actual (o null). Cacheada por request. */
 export const getSesion = cache(async () => {
@@ -53,20 +54,23 @@ export type ContextoTienda = {
  * que tenga uno de los roles permitidos. Úsalo al inicio de cada página
  * del panel y de cada Server Action.
  */
-export const requireMiembro = cache(async (slug: string, roles?: Rol[]): Promise<ContextoTienda> => {
-  const usuario = await requireUsuario();
-  const [fila] = await db()
-    .select({ tienda: schema.tiendas, rol: schema.miembros.rol })
-    .from(schema.miembros)
-    .innerJoin(schema.tiendas, eq(schema.tiendas.id, schema.miembros.tiendaId))
-    .where(and(eq(schema.tiendas.slug, slug), eq(schema.miembros.usuarioId, usuario.id)))
-    .limit(1);
-  if (!fila) notFound();
-  if (roles && !roles.includes(fila.rol)) {
-    throw new Error("No tienes permiso para esta acción.");
-  }
-  return { usuario, tienda: fila.tienda, rol: fila.rol };
-});
+export const requireMiembro = cache(
+  async (slug: string, roles?: Rol[], options?: { allowPending?: boolean }): Promise<ContextoTienda> => {
+    const usuario = await requireUsuario();
+    const [fila] = await db()
+      .select({ tienda: schema.tiendas, rol: schema.miembros.rol })
+      .from(schema.miembros)
+      .innerJoin(schema.tiendas, eq(schema.tiendas.id, schema.miembros.tiendaId))
+      .where(and(eq(schema.tiendas.slug, slug), eq(schema.miembros.usuarioId, usuario.id)))
+      .limit(1);
+    if (!fila) notFound();
+    assertPanelMemberAccess(fila.tienda.estado, options);
+    if (roles && !roles.includes(fila.rol)) {
+      throw new Error("No tienes permiso para esta acción.");
+    }
+    return { usuario, tienda: fila.tienda, rol: fila.rol };
+  },
+);
 
 export const esDueno = (ctx: { rol: Rol }) => ctx.rol === "dueno";
 

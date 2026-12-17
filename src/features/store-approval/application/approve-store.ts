@@ -1,4 +1,4 @@
-import { approveStoreTransition } from "../domain/store-approval";
+import { computeTrialExpiration } from "../domain/store-approval";
 import type { IStoreApprovalMailer, IStoreApprovalRepository } from "./ports";
 
 export type ApprovalActionResult = { ok: string } | { error: string };
@@ -14,12 +14,8 @@ export class ApproveStoreUseCase {
   ) {}
 
   async execute(storeId: string, now: Date = new Date()): Promise<ApprovalActionResult> {
-    const transition = approveStoreTransition("pendiente", this.config.trialDays, now);
-    if (!transition.changed) {
-      return { ok: "La tienda ya fue revisada." };
-    }
-
-    const approved = await this.repo.approvePendingStore(storeId, transition.planVenceEn);
+    const planVenceEn = computeTrialExpiration(this.config.trialDays, now);
+    const approved = await this.repo.approvePendingStore(storeId, planVenceEn);
     if (!approved) {
       return { ok: "La tienda ya fue revisada." };
     }

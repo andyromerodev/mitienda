@@ -13,7 +13,7 @@ import { isPanelAccessible } from "@/features/store-approval/domain/store-approv
 
 export default async function TiendaLayout({ children, params }: LayoutProps<"/panel/[slug]">) {
   const { slug } = await params;
-  const { tienda, rol, usuario } = await requireMiembro(slug);
+  const { tienda, rol, usuario } = await requireMiembro(slug, undefined, { allowPending: true });
 
   if (!isPanelAccessible(tienda.estado)) {
     const soporte = enlaceSoporte(`Hola, solicité la tienda "${tienda.nombre}" (${tienda.slug}) y quiero consultar su estado.`);

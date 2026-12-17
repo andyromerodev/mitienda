@@ -1,4 +1,4 @@
-import { rejectStoreTransition } from "../domain/store-approval";
+import { validateRejectionReason } from "../domain/store-approval";
 import type { ApprovalActionResult } from "./approve-store";
 import type { IStoreApprovalMailer, IStoreApprovalRepository } from "./ports";
 
@@ -9,12 +9,9 @@ export class RejectStoreUseCase {
   ) {}
 
   async execute(storeId: string, rawReason: string): Promise<ApprovalActionResult> {
-    const transition = rejectStoreTransition("pendiente", rawReason);
-    if (!transition.ok) {
-      return { error: transition.error };
-    }
-    if (!transition.changed) {
-      return { ok: "La tienda ya fue revisada." };
+    const validated = validateRejectionReason(rawReason);
+    if (!validated.ok) {
+      return { error: validated.error };
     }
 
     const rejected = await this.repo.rejectPendingStore(storeId);
@@ -28,7 +25,7 @@ export class RejectStoreUseCase {
           to: rejected.ownerEmail,
           ownerName: rejected.ownerName,
           storeName: rejected.nombre,
-          reason: transition.reason,
+          reason: validated.reason,
         });
       } catch {
         return { ok: "Rechazada, pero no se pudo enviar el correo." };

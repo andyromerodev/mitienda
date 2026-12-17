@@ -50,3 +50,8 @@ export interface IStoreApprovalMailer {
     reason: string;
   }): Promise<void>;
 }
+
+export interface IStoreStatusRepository {
+  getStoreStatus(storeId: string): Promise<StoreStatus | null>;
+  updateStoreStatus(storeId: string, estado: "activa" | "suspendida"): Promise<void>;
+}

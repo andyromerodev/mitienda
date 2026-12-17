@@ -43,6 +43,13 @@ export function isPanelAccessible(estado: StoreStatus): boolean {
   return estado !== "pendiente";
 }
 
+/** Throws if a member tries to access panel pages or actions for a pending store. */
+export function assertPanelMemberAccess(estado: StoreStatus, options?: { allowPending?: boolean }): void {
+  if (!options?.allowPending && !isPanelAccessible(estado)) {
+    throw new Error("Tu tienda está pendiente de aprobación.");
+  }
+}
+
 /** Returns true when a store's storefront and products are publicly visible. */
 export function isStorePubliclyVisible(
   store: { estado: StoreStatus; planVenceEn: Date | null },
@@ -53,34 +60,26 @@ export function isStorePubliclyVisible(
   return store.planVenceEn.getTime() > now.getTime();
 }
 
-export type ApproveTransitionResult =
-  | { changed: false }
-  | { changed: true; nextStatus: "prueba"; planVenceEn: Date };
-
-/** Computes the state transition when an admin approves a pending store. */
-export function approveStoreTransition(
-  currentStatus: StoreStatus,
-  trialDays: number,
-  now: Date = new Date(),
-): ApproveTransitionResult {
-  if (currentStatus !== "pendiente") return { changed: false };
-  const planVenceEn = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
-  return { changed: true, nextStatus: "prueba", planVenceEn };
+/** Checks whether an admin can suspend or reactivate a store directly. */
+export function canChangeStoreStatus(currentStatus: StoreStatus): { ok: true } | { ok: false; error: string } {
+  if (currentStatus === "pendiente") {
+    return { ok: false, error: "Apruébala o recházala primero." };
+  }
+  return { ok: true };
 }
 
-export type RejectTransitionResult =
-  | { ok: false; error: string }
-  | { ok: true; changed: false }
-  | { ok: true; changed: true; reason: string };
+/** Computes the trial expiration date starting from approval time. */
+export function computeTrialExpiration(trialDays: number, now: Date = new Date()): Date {
+  return new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+}
 
-/** Validates and computes the transition when an admin rejects a pending store. */
-export function rejectStoreTransition(currentStatus: StoreStatus, rawReason: string): RejectTransitionResult {
+/** Validates and trims the admin rejection reason. */
+export function validateRejectionReason(
+  rawReason: string,
+): { ok: false; error: string } | { ok: true; reason: string } {
   const reason = rawReason.trim();
   if (!reason) {
     return { ok: false, error: "Ingresa el motivo del rechazo." };
   }
-  if (currentStatus !== "pendiente") {
-    return { ok: true, changed: false };
-  }
-  return { ok: true, changed: true, reason };
+  return { ok: true, reason };
 }

@@ -1,7 +1,12 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { IStoreApprovalRepository, PendingStoreSnapshot } from "../application/ports";
+import type {
+  IStoreApprovalRepository,
+  IStoreStatusRepository,
+  PendingStoreSnapshot,
+} from "../application/ports";
+import type { StoreStatus } from "../domain/store-approval";
 
 export class DrizzleStoreApprovalRepositoryImpl implements IStoreApprovalRepository {
   async approvePendingStore(storeId: string, planVenceEn: Date): Promise<PendingStoreSnapshot | null> {
@@ -69,5 +74,20 @@ export class DrizzleStoreApprovalRepositoryImpl implements IStoreApprovalReposit
         ownerName: owner?.name ?? null,
       };
     });
+  }
+}
+
+export class DrizzleStoreStatusRepositoryImpl implements IStoreStatusRepository {
+  async getStoreStatus(storeId: string): Promise<StoreStatus | null> {
+    const [row] = await db()
+      .select({ estado: schema.tiendas.estado })
+      .from(schema.tiendas)
+      .where(eq(schema.tiendas.id, storeId))
+      .limit(1);
+    return row?.estado ?? null;
+  }
+
+  async updateStoreStatus(storeId: string, estado: "activa" | "suspendida"): Promise<void> {
+    await db().update(schema.tiendas).set({ estado }).where(eq(schema.tiendas.id, storeId));
   }
 }

@@ -1,12 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  approveStoreTransition,
+  assertPanelMemberAccess,
+  canChangeStoreStatus,
   canCreateStore,
+  computeTrialExpiration,
   isPanelAccessible,
   isStorePending,
   isStorePubliclyVisible,
-  rejectStoreTransition,
+  validateRejectionReason,
 } from "./store-approval";
 
 describe("store-approval domain", () => {
@@ -75,43 +77,60 @@ describe("store-approval domain", () => {
     });
   });
 
-  describe("approveStoreTransition", () => {
-    const now = new Date("2026-12-17T12:00:00Z");
-
-    it("transitions a pending store to prueba with planVenceEn = now + trialDays", () => {
-      const result = approveStoreTransition("pendiente", 7, now);
-      assert.equal(result.changed, true);
-      if (result.changed) {
-        assert.equal(result.nextStatus, "prueba");
-        assert.equal(result.planVenceEn.toISOString(), "2026-12-24T12:00:00.000Z");
-      }
+  describe("assertPanelMemberAccess", () => {
+    it("throws when store is pending and allowPending is not set", () => {
+      assert.throws(
+        () => assertPanelMemberAccess("pendiente"),
+        { message: "Tu tienda está pendiente de aprobación." },
+      );
     });
 
-    it("is idempotent when store is no longer pending", () => {
-      assert.deepEqual(approveStoreTransition("prueba", 7, now), { changed: false });
-      assert.deepEqual(approveStoreTransition("activa", 7, now), { changed: false });
-      assert.deepEqual(approveStoreTransition("suspendida", 7, now), { changed: false });
+    it("allows pending store when allowPending is true (for layout waiting page)", () => {
+      assert.doesNotThrow(() => assertPanelMemberAccess("pendiente", { allowPending: true }));
+    });
+
+    it("allows non-pending stores", () => {
+      assert.doesNotThrow(() => assertPanelMemberAccess("prueba"));
+      assert.doesNotThrow(() => assertPanelMemberAccess("activa"));
     });
   });
 
-  describe("rejectStoreTransition", () => {
-    it("requires a non-empty reason", () => {
-      const result = rejectStoreTransition("pendiente", "   ");
-      assert.equal(result.ok, false);
-    });
-
-    it("accepts a valid reason for a pending store and trims it", () => {
-      const result = rejectStoreTransition("pendiente", "  Falta información del negocio  ");
-      assert.deepEqual(result, {
-        ok: true,
-        changed: true,
-        reason: "Falta información del negocio",
+  describe("canChangeStoreStatus", () => {
+    it("rejects changing status of a pending store", () => {
+      assert.deepEqual(canChangeStoreStatus("pendiente"), {
+        ok: false,
+        error: "Apruébala o recházala primero.",
       });
     });
 
-    it("is idempotent when store is no longer pending", () => {
-      const result = rejectStoreTransition("prueba", "Motivo");
-      assert.deepEqual(result, { ok: true, changed: false });
+    it("allows changing status of non-pending stores", () => {
+      assert.deepEqual(canChangeStoreStatus("activa"), { ok: true });
+      assert.deepEqual(canChangeStoreStatus("suspendida"), { ok: true });
+      assert.deepEqual(canChangeStoreStatus("prueba"), { ok: true });
+    });
+  });
+
+  describe("computeTrialExpiration", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+
+    it("computes planVenceEn = now + trialDays", () => {
+      const expiresAt = computeTrialExpiration(7, now);
+      assert.equal(expiresAt.toISOString(), "2026-12-24T12:00:00.000Z");
+    });
+  });
+
+  describe("validateRejectionReason", () => {
+    it("requires a non-empty reason", () => {
+      const result = validateRejectionReason("   ");
+      assert.equal(result.ok, false);
+    });
+
+    it("accepts a valid reason and trims it", () => {
+      const result = validateRejectionReason("  Falta información del negocio  ");
+      assert.deepEqual(result, {
+        ok: true,
+        reason: "Falta información del negocio",
+      });
     });
   });
 });
