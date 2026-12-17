@@ -5,6 +5,12 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
+import { urlApp } from "@/lib/dominio";
+import { DIAS_PRUEBA } from "@/lib/limites";
+import { ApproveStoreUseCase } from "@/features/store-approval/application/approve-store";
+import { RejectStoreUseCase } from "@/features/store-approval/application/reject-store";
+import { BrevoStoreApprovalMailerImpl } from "@/features/store-approval/infrastructure/brevo-store-approval-mailer";
+import { DrizzleStoreApprovalRepositoryImpl } from "@/features/store-approval/infrastructure/drizzle-store-approval-repository";
 
 /** Aprueba un pago: activa la tienda y extiende el plan desde hoy o desde el vencimiento vigente. */
 export async function aprobarPago(pagoId: string, _: EstadoAccion): Promise<EstadoAccion> {
@@ -66,4 +72,43 @@ export async function cambiarEstadoTienda(tiendaId: string, estado: "activa" | "
   }
   revalidatePath("/admin/tiendas");
   return { ok: estado === "suspendida" ? "Tienda suspendida." : "Tienda reactivada." };
+}
+
+export async function aprobarTienda(tiendaId: string, _: EstadoAccion): Promise<EstadoAccion> {
+  let result: EstadoAccion;
+  try {
+    await requireAdmin();
+    const useCase = new ApproveStoreUseCase(
+      new DrizzleStoreApprovalRepositoryImpl(),
+      new BrevoStoreApprovalMailerImpl(),
+      {
+        trialDays: DIAS_PRUEBA,
+        panelUrlForSlug: (slug) => urlApp(`/panel/${slug}`),
+      },
+    );
+    result = await useCase.execute(tiendaId);
+  } catch (e) {
+    if (esErrorDeNext(e)) throw e;
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath("/admin/tiendas");
+  return result;
+}
+
+export async function rechazarTienda(tiendaId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
+  let result: EstadoAccion;
+  try {
+    await requireAdmin();
+    const motivo = String(datos.get("motivo") ?? "");
+    const useCase = new RejectStoreUseCase(
+      new DrizzleStoreApprovalRepositoryImpl(),
+      new BrevoStoreApprovalMailerImpl(),
+    );
+    result = await useCase.execute(tiendaId, motivo);
+  } catch (e) {
+    if (esErrorDeNext(e)) throw e;
+    return { error: mensajeDeError(e) };
+  }
+  revalidatePath("/admin/tiendas");
+  return result;
 }

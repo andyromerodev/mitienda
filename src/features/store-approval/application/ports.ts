@@ -30,3 +30,23 @@ export type PendingStoreSnapshot = {
   ownerEmail: string | null;
   ownerName: string | null;
 };
+
+export interface IStoreApprovalRepository {
+  approvePendingStore(storeId: string, planVenceEn: Date): Promise<PendingStoreSnapshot | null>;
+  rejectPendingStore(storeId: string): Promise<PendingStoreSnapshot | null>;
+}
+
+export interface IStoreApprovalMailer {
+  sendApprovedEmail(params: {
+    to: string;
+    ownerName: string | null;
+    storeName: string;
+    panelUrl: string;
+  }): Promise<void>;
+  sendRejectedEmail(params: {
+    to: string;
+    ownerName: string | null;
+    storeName: string;
+    reason: string;
+  }): Promise<void>;
+}
