@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function EliminarCuentaPage() {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 pb-24">
       <Card>
         <CardHeader>
           <CardTitle>Eliminar cuenta</CardTitle>
