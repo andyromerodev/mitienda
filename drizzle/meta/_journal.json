@@ -99,6 +99,13 @@
       "when": 1797200000000,
       "tag": "0013_client_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797526622255,
+      "tag": "0014_store_approval",
+      "breakpoints": true
     }
   ]
 }
