@@ -62,3 +62,24 @@ The app stores require a public privacy policy, and Google Play requires a web p
 
 - Links to `/privacidad` inside the iOS and Android apps (needed before store submission).
 - Deploy.
+
+## Review (Claude, 2026-12-17)
+
+Verdict: S2–S5 met. S1 not met: the policy has a wrong fact and misses data the code collects.
+
+Checked: `pnpm test` 104/104, `pnpm typecheck` 0, `pnpm build` 0 (both pages static). Local dev server with a throwaway account: wrong password and unknown email both show "Correo o contraseña incorrectos."; success shows the confirmation, `get-session` is `null` and login afterwards returns 401. Store-member case not run (no member test account); by reading Better Auth 1.7.29, `signOut` without the request cookie still clears the cookie set by `signInEmail`, so no session stays in the browser.
+
+### Fixes
+
+- [x] R1 (S1) `870867a` — Images and payment proofs are stored in **Neon Object Storage** (S3-compatible, `S3_ENDPOINT` in `wrangler.jsonc`, `src/lib/storage.ts`), not Cloudflare R2. Fix the providers list; Cloudflare keeps hosting, Turnstile and rate limits.
+- [x] R2 (S1) `870867a` — Add what the code collects and the policy omits:
+  - Device location: the directory's "near me" filter (`src/components/directorio/filtro-disponibilidad.tsx`) sends latitude/longitude in the URL to sort by distance, only when the user allows it; it is not stored.
+  - Store owners and team: store data (name, WhatsApp, location, products), team members' emails and roles, and subscription payment proofs (`pagos_suscripcion.comprobante_clave`, private bucket).
+  - Storefront statistics (`src/components/analitica-vitrina.tsx`, `src/app/api/vitrina/evento`): visits and WhatsApp clicks counted per store without cookies or identifiers; the browser keeps only the last day counted.
+  - Local storage: theme preference and the visit marker above.
+  Verify each statement against the code before writing it; drop "exclusivamente" unless the list is complete.
+- [x] R3 (architecture) `90d13bf` — `src/features/account/ui/delete-account-form.tsx` imports the Server Action from `src/app/(publico)/eliminar-cuenta/actions.ts`, so the feature depends on the app layer. Pass the action as a prop from the page (or move the action into the feature).
+- [x] R4 (mobile) `e9e55a7` — At 375 px the floating support button covers "Contactar soporte" at the end of the card. Add bottom padding to the page (as the landing footer does with `pb-24`).
+- [x] R5 (nit) `3b42772` — In the store-member path the session row created by `authenticate` stays in the database until it expires (the cookie is cleared, so nobody holds the token). Delete it in `clearSession` using the token from the `signInEmail` response, or leave as is and note it.
+
+Verification for the fixes: `pnpm test`, `pnpm typecheck`, `pnpm build`; screenshot of `/privacidad` and of `/eliminar-cuenta` at 375 px.
