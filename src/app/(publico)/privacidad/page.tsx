@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 pb-24">
       <article className="space-y-8">
         <header className="space-y-2 border-b pb-6">
           <h1 className="text-3xl font-bold tracking-tight">Política de privacidad</h1>
@@ -54,22 +54,41 @@ export default function PrivacidadPage() {
               de entrega (si corresponde) y nota opcional, los cuales se entregan directamente a la tienda receptora
               para gestionar tu compra.
             </li>
+            <li>
+              <strong>Ubicación del dispositivo:</strong> si usas el filtro «cerca de mí» en el directorio y das permiso
+              en tu navegador o dispositivo, enviamos tu latitud y longitud en la URL de la búsqueda para ordenar los
+              resultados por distancia. Esa ubicación no se guarda en la base de datos.
+            </li>
+            <li>
+              <strong>Dueños de tienda y equipo:</strong> datos comerciales de la tienda (nombre, WhatsApp, ubicación y
+              productos), correos electrónicos y roles de los miembros del equipo, y comprobantes de pago de suscripción
+              almacenados en un bucket privado.
+            </li>
+            <li>
+              <strong>Estadísticas de vitrina:</strong> contamos visitas y clics hacia WhatsApp por tienda para mostrar
+              métricas agregadas al dueño, sin cookies ni identificadores de usuario.
+            </li>
+            <li>
+              <strong>Almacenamiento local del navegador:</strong> guardamos tu preferencia de tema (claro, oscuro,
+              arena o sistema) y el último día contado por vitrina para evitar contar visitas repetidas en el mismo día.
+            </li>
           </ul>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">3. Proveedores e infraestructura</h2>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Para operar el servicio utilizamos exclusivamente los siguientes proveedores técnicos:
+            Para operar el servicio utilizamos los siguientes proveedores técnicos:
           </p>
           <ul className="text-muted-foreground list-disc space-y-2 pl-5 text-sm leading-relaxed">
             <li>
-              <strong>Cloudflare:</strong> alojamiento de la aplicación web y API, protección contra bots (Turnstile),
-              control de límites de intentos y almacenamiento de imágenes (R2).
+              <strong>Cloudflare:</strong> alojamiento de la aplicación web y API, protección contra bots (Turnstile) y
+              control de límites de intentos.
             </li>
             <li>
-              <strong>Neon:</strong> base de datos PostgreSQL donde se almacenan cuentas, sesiones, catálogos,
-              favoritos, carritos y pedidos.
+              <strong>Neon (PostgreSQL y Neon Object Storage):</strong> base de datos donde se almacenan cuentas,
+              sesiones, catálogos, favoritos, carritos, pedidos, miembros y métricas, además de almacenamiento de
+              objetos compatible con S3 para imágenes de productos y comprobantes privados de suscripción.
             </li>
             <li>
               <strong>Brevo:</strong> envío de correos electrónicos transaccionales, como el enlace para restablecer tu
