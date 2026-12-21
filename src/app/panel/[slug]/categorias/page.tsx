@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { conTienda, schema } from "@/db";
 import { MAX_CATEGORY_NAME } from "@/features/categories/domain/category";
 import { categoryRepository } from "@/features/categories/infrastructure/category-repository";
+import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro, suscripcionVigente } from "@/lib/acceso";
 import { crearCategoria, eliminarCategoria, moverCategoria, renombrarCategoria } from "./acciones";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Categorías" };
 
 export default async function Categories({ params }: PageProps<"/panel/[slug]/categorias">) {
   const { slug } = await params;
-  const { tienda, rol } = await requireMiembro(slug);
+  const { tienda, rol } = await requireMiembro(slug, rolesForCatalogWrites());
   const products = schema.productos;
   const { categories, counts } = await conTienda(tienda.id, async (tx) => {
     const categories = await categoryRepository(tx, tienda.id).list();

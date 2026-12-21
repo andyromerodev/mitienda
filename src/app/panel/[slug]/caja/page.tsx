@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import type { PriceListRule, VariantPriceOverride } from "@/features/pricing/domain/price-list";
+import { rolesForPosSales } from "@/features/store-membership/domain/write-permissions";
+import { canManageCatalog } from "@/lib/rbac";
 import { requireMiembro, suscripcionVigente } from "@/lib/acceso";
 import { PRECIO_VIGENTE } from "@/lib/ventas";
 import { Caja, type ProductoCaja } from "@/components/caja/caja";
@@ -13,7 +15,7 @@ const { productos: p, variantes: v, stockVariantes: s, imagenesProducto: img, li
 
 export default async function PaginaCaja({ params }: PageProps<"/panel/[slug]/caja">) {
   const { slug } = await params;
-  const { tienda } = await requireMiembro(slug, ["dueno", "empleado", "cajero"]);
+  const { tienda, rol } = await requireMiembro(slug, rolesForPosSales());
 
   const [filas, listasFilas, overridesFilas] = await conTienda(tienda.id, async (tx) => {
     const f = await tx
@@ -81,6 +83,7 @@ export default async function PaginaCaja({ params }: PageProps<"/panel/[slug]/ca
         bloqueada={!suscripcionVigente(tienda)}
         moneda={tienda.moneda}
         pais={tienda.pais}
+        puedeGestionarCatalogo={canManageCatalog(rol)}
       />
     </div>
   );

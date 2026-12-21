@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, schema } from "@/db";
+import { rolesForPosSales } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro, suscripcionVigente } from "@/lib/acceso";
 import { esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { VALORES_METODO_PAGO } from "@/lib/metodos-pago";
@@ -27,7 +28,7 @@ export type ResultadoCobro = { ok: true; numero: number; total: string; repetida
 /** Registra una venta de mostrador pagada y descuenta el stock. Dueños y empleados. */
 export async function cobrarVenta(slug: string, entrada: z.input<typeof esquemaCobro>): Promise<ResultadoCobro> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug, ["dueno", "empleado", "cajero"]);
+    const { tienda, usuario } = await requireMiembro(slug, rolesForPosSales());
     if (!suscripcionVigente(tienda)) {
       return { ok: false, error: "Tu plan venció. Renuévalo con Yape para seguir registrando ventas." };
     }

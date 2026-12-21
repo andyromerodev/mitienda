@@ -55,6 +55,7 @@ export function Caja({
   bloqueada,
   moneda,
   pais,
+  puedeGestionarCatalogo = false,
 }: {
   slug: string;
   tiendaId: string;
@@ -64,6 +65,7 @@ export function Caja({
   bloqueada: boolean;
   moneda: string;
   pais?: string | null;
+  puedeGestionarCatalogo?: boolean;
 }) {
   const formatoMoneda = (n: number) => dinero(n, moneda);
   const metodos = useMemo(() => paymentMethodsForCountry(pais), [pais]);
@@ -319,11 +321,17 @@ export function Caja({
         {catalogo.length === 0 ? (
           <div className="rounded-lg border border-dashed p-8 text-center">
             <Package className="text-muted-foreground mx-auto mb-2 size-8" aria-hidden />
-            <p className="font-medium">Aún no tienes productos</p>
-            <p className="text-muted-foreground mb-4 text-sm">Crea tus productos para empezar a vender desde la caja.</p>
-            <Button asChild>
-              <Link href={`/panel/${slug}/productos/nuevo`}>Crear producto</Link>
-            </Button>
+            <p className="font-medium">Aún no hay productos</p>
+            {puedeGestionarCatalogo ? (
+              <>
+                <p className="text-muted-foreground mb-4 text-sm">Crea tus productos para empezar a vender desde la caja.</p>
+                <Button asChild>
+                  <Link href={`/panel/${slug}/productos/nuevo`}>Crear producto</Link>
+                </Button>
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">Cuando la tienda tenga productos, aparecerán aquí para vender.</p>
+            )}
           </div>
         ) : resultados.length === 0 ? (
           <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">No hay productos que coincidan con «{q}».</p>

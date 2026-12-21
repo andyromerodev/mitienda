@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { conTienda } from "@/db";
+import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro } from "@/lib/acceso";
 import { listarCategorias } from "@/lib/consultas";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Nuevo producto" };
 
 export default async function NuevoProducto({ params }: PageProps<"/panel/[slug]/productos/nuevo">) {
   const { slug } = await params;
-  const { tienda } = await requireMiembro(slug);
+  const { tienda } = await requireMiembro(slug, rolesForCatalogWrites());
   const categorias = await conTienda(tienda.id, listarCategorias);
 
   return (

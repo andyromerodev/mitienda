@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronDown, ExternalLink, Plus } from "lucide-react";
 import { conTienda } from "@/db";
+import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro } from "@/lib/acceso";
 import { listarCategorias, obtenerProducto } from "@/lib/consultas";
 import { urlTienda } from "@/lib/dominio";
@@ -19,7 +20,7 @@ import { actualizarProducto, borrarImagen, eliminarProducto, guardarVariante, su
 export default async function EditarProducto({ params }: PageProps<"/panel/[slug]/productos/[id]">) {
   const { slug, id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { tienda, rol } = await requireMiembro(slug);
+  const { tienda, rol } = await requireMiembro(slug, rolesForCatalogWrites());
   const [producto, categorias] = await conTienda(tienda.id, (tx) => Promise.all([obtenerProducto(tx, { id }), listarCategorias(tx)]));
   if (!producto) notFound();
   const moneda = tienda.moneda;

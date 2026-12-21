@@ -3,6 +3,7 @@ import { conTienda, db, schema } from "@/db";
 import { ejecutarAccion, leerFormulario, miembroApi, ruta } from "@/lib/api-app";
 import { registrarMovimiento } from "@/app/panel/[slug]/inventario/acciones";
 import { createVariantMovementsGet, type VariantMovementsData } from "@/features/store-membership/application/app-api-handlers";
+import { rolesForInventoryWrites } from "@/features/store-membership/domain/write-permissions";
 
 const { movimientosInventario: m, variantes: v, productos: p, stockVariantes: s } = schema;
 
@@ -61,7 +62,7 @@ export const GET = createVariantMovementsGet({ miembroApi, cargarMovimientos });
 /** POST { tipo, cantidad, costoUnitario?, nota? } → registrarMovimiento (misma lógica que la web). */
 export const POST = ruta(async (req, { params }: Ctx) => {
   const { slug, id } = await params;
-  await miembroApi(req, slug);
+  await miembroApi(req, slug, rolesForInventoryWrites());
   const datos = await leerFormulario(req);
   return ejecutarAccion(() => registrarMovimiento(slug, id, undefined, datos));
 });

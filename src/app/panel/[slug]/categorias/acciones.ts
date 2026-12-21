@@ -6,6 +6,7 @@ import { conTienda } from "@/db";
 import { createCategory, moveCategory, renameCategory, type CategoryRepository, type CategoryResult } from "@/features/categories/application/manage-categories";
 import type { Direction } from "@/features/categories/domain/category";
 import { categoryRepository } from "@/features/categories/infrastructure/category-repository";
+import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro } from "@/lib/acceso";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { exigirPlanVigente, frenarRafagas } from "@/lib/limites";
@@ -17,7 +18,7 @@ async function run(
   options: { ok: string; ownerOnly?: boolean; adds?: boolean },
 ): Promise<EstadoAccion> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug, options.ownerOnly ? ["dueno"] : undefined);
+    const { tienda, usuario } = await requireMiembro(slug, options.ownerOnly ? ["dueno"] : rolesForCatalogWrites());
     if (options.adds) {
       exigirPlanVigente(tienda);
       await frenarRafagas(usuario.id);
