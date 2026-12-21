@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { projectVariantMovements, redactVariantCost, type VariantMovement, type VariantStock } from "./cost-visibility";
+import { projectVariantMovements, redactVariantCost, variantValuesForUpdate, type VariantMovement, type VariantStock } from "./cost-visibility";
 
 const variante: VariantStock = {
   varianteId: "variante-1",
@@ -77,6 +77,31 @@ describe("store-membership domain: cost visibility", () => {
             usuario: null,
           },
         ]);
+      });
+    }
+  });
+
+  describe("variantValuesForUpdate", () => {
+    const values = {
+      nombre: "Rojo",
+      precio: "29.90",
+      costo: "12.50",
+      stockMinimo: 2,
+    };
+
+    it("keeps costo for dueno", () => {
+      assert.deepEqual(variantValuesForUpdate("dueno", values), values);
+    });
+
+    for (const role of ["empleado", "cajero", "almacen"] as const) {
+      it(`omits costo for ${role} so updates preserve the stored value`, () => {
+        const result = variantValuesForUpdate(role, { ...values, costo: "99.00" });
+        assert.equal("costo" in result, false);
+        assert.deepEqual(result, {
+          nombre: "Rojo",
+          precio: "29.90",
+          stockMinimo: 2,
+        });
       });
     }
   });

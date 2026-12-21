@@ -62,3 +62,14 @@ export function redactVariantCost<T extends { costo?: unknown }>(
   delete copy.costo;
   return copy as Omit<T, "costo"> & { costo?: T["costo"] };
 }
+
+/** Omits costo from variant update values for roles without financial access, preserving the stored cost. */
+export function variantValuesForUpdate<T extends { costo?: unknown }>(
+  role: StoreRole,
+  values: T,
+): Omit<T, "costo"> & { costo?: T["costo"] } {
+  if (canViewFinancials(role)) return values;
+  const copy: Record<string, unknown> = { ...values };
+  delete copy.costo;
+  return copy as Omit<T, "costo"> & { costo?: T["costo"] };
+}
