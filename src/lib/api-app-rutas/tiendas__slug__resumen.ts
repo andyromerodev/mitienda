@@ -1,6 +1,7 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import { json, miembroApi, ruta } from "@/lib/api-app";
+import { canViewFinancials } from "@/lib/rbac";
 
 const { variantes: v, productos: p, stockVariantes: s } = schema;
 
@@ -36,5 +37,5 @@ export const GET = ruta(async (req, { params }: Ctx) => {
 
   // Las ventas solo las ve el dueño, igual que en la web.
   const { ventasSemana, ...resto } = datos;
-  return json({ ...resto, ...(rol === "dueno" ? { ventasSemana } : {}), moneda: tienda.moneda });
+  return json({ ...resto, ...(canViewFinancials(rol) ? { ventasSemana } : {}), moneda: tienda.moneda });
 });

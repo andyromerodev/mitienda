@@ -2,6 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
 import { ErrorApi, ejecutarAccion, json, leerFormulario, miembroApi, ruta } from "@/lib/api-app";
 import { registrarMovimiento } from "@/app/panel/[slug]/inventario/acciones";
+import { projectVariantMovements } from "@/features/store-membership/domain/cost-visibility";
 
 const { movimientosInventario: m, variantes: v, productos: p, stockVariantes: s } = schema;
 
@@ -12,7 +13,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 /** GET → variante con su stock y sus últimos 30 movimientos. */
 export const GET = ruta(async (req, { params }: Ctx) => {
   const { slug, id } = await params;
-  const { tienda } = await miembroApi(req, slug);
+  const { tienda, rol } = await miembroApi(req, slug);
   if (!UUID.test(id)) throw new ErrorApi(404, "Variante no encontrada.");
 
   const datos = await conTienda(tienda.id, async (tx) => {
@@ -53,10 +54,12 @@ export const GET = ruta(async (req, { params }: Ctx) => {
     : [];
   const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
 
-  return json({
-    variante: datos.variante,
-    movimientos: datos.movimientos.map(({ usuarioId, ...x }) => ({ ...x, usuario: usuarioId ? (nombre.get(usuarioId) ?? null) : null })),
-  });
+  const movimientos = datos.movimientos.map(({ usuarioId, ...x }) => ({
+    ...x,
+    usuario: usuarioId ? (nombre.get(usuarioId) ?? null) : null,
+  }));
+
+  return json(projectVariantMovements(rol, datos.variante, movimientos));
 });
 
 /** POST { tipo, cantidad, costoUnitario?, nota? } → registrarMovimiento (misma lógica que la web). */
