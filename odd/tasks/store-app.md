@@ -335,22 +335,37 @@ Orders are `ventas` with `canal` `web` or `whatsapp` and `estado = 'pendiente'`.
 
 ### Specs
 
-- P4-S1 (web). `GET /api/app/tiendas/{slug}/pedidos?estado=pendiente|pagada|anulada&pag=` (default `pendiente`, 30 per page, newest first): id, numero, canal, cliente nombre and teléfono, entrega, dirección, nota, items (producto, variante, cantidad, precio), total, descuento and cupón code, fecha. Requires `canAccessOrders(rol)`; otherwise 403.
-- P4-S2 (web). `POST /api/app/tiendas/{slug}/pedidos/{id}/confirmar` `{ metodoPago }` and `POST …/{id}/anular`, reusing `confirmarVenta` / `anularVenta` from `src/lib/ventas.ts` (no copied logic), with `canAccessOrders`, the expired-plan rule of the sync endpoint, and `frenarRafagas`. Confirming an already confirmed or cancelled order returns 409 with a clear message; never discounts stock twice.
-- P4-S3 (web). The web panel actions `confirmarPedido` / `anularPedido` also require `canAccessOrders` (today any member, including `almacen`, can run them). Test for each role.
+- P4-S1 (web). `GET /api/app/tiendas/{slug}/pedidos?estado=pendiente|pagada|anulada&pag=` (default `pendiente`, 30 per page, newest first), only `canal` `web` or `whatsapp`: id, numero, canal, estado, método de pago, cliente nombre and teléfono, entrega, dirección, nota, items (descripción, cantidad, precio), total, descuento and cupón code, fecha, plus the count of pending orders (for the badge). Requires `canAccessOrders(rol)`; otherwise 403. Works with an expired plan (read only).
+- P4-S2 (web). `POST /api/app/tiendas/{slug}/pedidos/{id}/confirmar` `{ metodoPago }` and `POST …/{id}/anular`, reusing `confirmarVenta` / `anularVenta` from `src/lib/ventas.ts` (no copied logic), with `canAccessOrders` and `frenarRafagas`. **Only pending orders can be confirmed or cancelled** (owner, L4). Inside the same transaction, with the sale row locked: a `mostrador` sale or unknown id returns 404 "Pedido no encontrado."; an order no longer pending returns 409 ("Ese pedido ya fue confirmado." / "Ese pedido está anulado.") and changes nothing. Expired plan: 403 "Tu plan venció. Renuévalo para confirmar o anular pedidos."
+- P4-S3 (web). The web panel actions `confirmarPedido` / `anularPedido` use the same rules as P4-S2 (`canAccessOrders`, only online orders, only pending) through one shared use case. Caja keeps cancelling paid counter sales as today. Tests per role and state.
 - P4-S4 (apps). Tab "Pedidos" visible only with `permisos.pedidos`, with a badge of pending orders. List with segments Pendientes / Confirmados / Anulados, pull to refresh, and refresh on foreground.
-- P4-S5 (apps). Detail: customer, delivery data, items and total; "Llamar" and "WhatsApp" buttons with the customer phone; "Confirmar pago" (choose payment method from the catalog list) and "Anular" with confirmation ("El pedido se anulará y no se podrá recuperar."). These actions need connection (no offline queue): without it, show "Necesitas conexión para confirmar o anular pedidos."
+- P4-S5 (apps). Detail: customer, delivery data, items and total; "Llamar" and "WhatsApp" buttons with the customer phone (hidden without phone). Pending orders only: "Confirmar pago" (choose payment method from the catalog list) and "Anular" with confirmation ("El pedido se anulará y no se podrá recuperar."). Confirmed and cancelled orders are read only. These actions need connection (no offline queue): without it, show "Necesitas conexión para confirmar o anular pedidos." On 409, show the server message and reload the order.
 - P4-S6 (apps). After confirm or cancel, the list and the Resumen refresh; Caja's catalog refreshes so stock matches.
+
+### Code notes (checked by Claude, 2026-12-22)
+
+- `anularVenta` cancels any sale, counter sales included, and `anularPedido` checks neither channel nor state: the P4-S2 guard goes in the new use case, not in `anularVenta`.
+- The storefront only creates `canal: "whatsapp"`; `web` exists in the enum and nothing writes it.
+- `confirmarVenta` already locks the sale and refuses a confirmed or cancelled one.
+- Web code follows `src/features/<feature>/{domain,application,infrastructure,ui}` (new feature `orders`); app routes live in `src/lib/api-app-rutas/`.
 
 ### Tasks
 
-- [ ] P4-T1 (web) — P4-S1 to P4-S3 with tests (roles, states, 409 on repeat, stock discounted once).
-- [ ] P4-T2 (iOS) — Orders feature (domain, ports, remote data source, Stores, views) with tests.
+- [x] P4-T1 (web) — P4-S1 to P4-S3, test first (roles, states, counter sale rejected, 409 on repeat, stock discounted once). Own branch and PR; merged and deployed before the apps ship.
+- [ ] P4-T2 (iOS) — Orders feature (domain, ports, remote data source, Stores, views) with tests, P4-S4 to P4-S6.
 - [ ] P4-T3 (Android) — Same, matching iOS.
 
 ### Verification
 
 - Platform tests. Manual on the local server: place an order from the storefront, see it in the app, confirm it (stock decreases once, it moves to Confirmados), place another and cancel it; cashier can, warehouse cannot see the tab. Screenshots: list, detail, confirm sheet.
+
+### Review of P4-T1 (Claude, 2026-12-22)
+
+`68dbbd6`, `c62e190` on `feat/store-app-p4`. Rerun by Claude: `pnpm test` 269/269, typecheck OK; the three routes answer 401 without a session on the local server. The signed-in endpoints and the Drizzle queries have not been run against a database: verify them with the apps (P4-T2/T3).
+
+- [x] P4-R1: `isOrderId` accepts malformed ids, which would end in a 500. Fixed in `e43ec3e`; rerun by Claude 273/273.
+- [x] P4-R2: any `frenarRafagas` error becomes a 429 with its raw message. Fixed in `e43ec3e`; rerun by Claude 273/273.
+- Note: with an expired plan the web panel no longer confirms or cancels (P4-S3, same rules as the app).
 
 ---
 
@@ -370,3 +385,4 @@ After each phase the implementer reports (guide, "Reporting") and stops. Claude 
 - L1 (2026-12-17, owner): "si, preparalo con todos los detalles, recuerda siempre usar clean architecture, solid, mvi y todo el resto de las skills que siempre hemos estado usando para los dos proyectos. Porque tu vas a ser el planificador en este caso y tambien en otros casos el revisor de codigo. Otros agentes se van a dedicar a la implementacion, tal como gemini en antigravity, deepseek en opencode, o cualquier otro agente. Por eso es importante dejar bien definido las tareas y todo lo que se va a implementar."
 - L2 (2026-12-17): Option chosen: second app inside the existing repos with a shared module (best long term).
 - L3 (2026-12-17, owner): "el registro solo va a ser permitido por las tiendas que yo decida porque sino va a entrar cualquiera y va a crear una tienda." → "si, la A, y tambien agrega al plan el arreglo del catálogo incremental y la fase P4 de Pedidos". Added PA (store approval), signup in the store app (D6), P3-S0 and P4.
+- L4 (2026-12-22, owner), on cancelling from the app only pending orders, as recommended: "ok, haz lo mismo".

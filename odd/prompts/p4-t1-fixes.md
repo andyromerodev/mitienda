@@ -1,0 +1,6 @@
+Review fixes for P4-T1 (web), from Claude. Repo /Users/andy/Documents/mitienda, branch feat/store-app-p4. Read odd/implementer-guide.md and AGENTS.md first. Same rules as odd/prompts/p4-t1-web-orders.md: test first (see each test fail), no database, no .env, no push, no PR, no deploy, do not edit or commit anything under odd/, conventional commit without AI attribution.
+
+1. P4-R1. `isOrderId` in src/features/orders/domain/order.ts accepts any 36 characters of hex and dashes (for example 36 dashes), which reaches Postgres and returns 500. Accept only a well-formed UUID (8-4-4-4-12), so anything else returns 404 "Pedido no encontrado.".
+2. P4-R2. `checkRateLimit` in src/features/orders/application/app-order-handlers.ts turns every error thrown by `frenarRafagas` into a 429 carrying its raw message, so an internal failure would leak its text. Only the rate-limit rejection ("Vas muy rápido. Espera un minuto e inténtalo de nuevo.") may become 429; any other error must reach the generic 500 handler. Do it without matching on message text if a small change in src/lib/limites.ts allows it (a specific error class), keeping what the panel shows today.
+
+Run `pnpm test` and `pnpm typecheck` at the end. Report in Spanish with real counts.
