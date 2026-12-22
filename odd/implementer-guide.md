@@ -12,6 +12,21 @@ Every implementing agent (Gemini in Antigravity, DeepSeek in OpenCode, or any ot
 
 iOS is the design reference; Android must match it screen by screen.
 
+## Skills (mandatory)
+
+Read each `SKILL.md` that applies **before** writing code, and list the ones you read in your report. Paths are under `~/.config/opencode/skills/<name>/SKILL.md` (other agents: the same name in their own skill folder).
+
+| When | Skills |
+|---|---|
+| Every task | `clean-architecture`, `work-unit-commits`, `verify-and-stop`, and the SOLID checklist in `~/.claude/commands/solid-review.md` |
+| Android | `android-cli`, `compose-skill`, `android-clean-architecture`, `android-mvi-pattern`, `android-test-strategy` |
+| Android, when the task touches it | `navigation-3`, `android-navigation`, `android-network-layer`, `edge-to-edge`, `testing-setup` |
+
+This guide and the plan win over any skill: no Koin, Hilt or other DI library, no AGP 9, no Navigation 3 1.2, no new dependencies, and no migration to KMP, even if a skill suggests it.
+
+- Android devices: use the `android` CLI (`android-cli` skill) for emulators, install, run, layout inspection and screenshots.
+- iOS has no skill installed: follow this guide and the existing code.
+
 ## Architecture (mandatory)
 
 - **Clean Architecture by feature.** Web: `src/features/<feature>/{domain,application,infrastructure,ui}`. iOS: `Features/<Feature>/{Domain,Data,UI}`. Android: `features/<feature>/{domain,data,presentation}`.
