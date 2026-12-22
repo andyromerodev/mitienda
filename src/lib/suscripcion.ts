@@ -2,7 +2,7 @@ import type { Tienda } from "@/db/schema";
 import { isStorePubliclyVisible } from "@/features/store-approval/domain/store-approval";
 
 /** ¿La suscripción de la tienda está vigente? */
-export function suscripcionVigente(tienda: Tienda): boolean {
+export function suscripcionVigente(tienda: Pick<Tienda, "estado" | "planVenceEn">): boolean {
   return isStorePubliclyVisible(tienda);
 }
 
