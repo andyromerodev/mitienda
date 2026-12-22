@@ -97,6 +97,8 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 
 ## P0 · Shared module (refactor only)
 
+Branch in `mitienda-ios` and `mitienda-android`: `refactor/shared-module`. Implementer prompt: `odd/prompts/p0-shared-module.md`.
+
 ### Specs
 
 - P0-S1. The client app behaves exactly as before: same screens, same texts, same themes and accents, same transitions, same login/signup/forgot/delete account, same favorites/cart sync. All existing tests pass unchanged except for import or module path changes.
@@ -116,10 +118,10 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 
 ### Tasks
 
-- [ ] P0-T1 (iOS) — Create `Packages/MiTiendaKit` (Swift tools 5.10, platform iOS 17) with the three products and their test targets. Add it to the project as a local package dependency of `MiTienda`.
-- [ ] P0-T2 (iOS) — Move Network, then Design, then Auth (one commit each), fixing access levels and imports. Move the matching tests from `MiTiendaTests`.
-- [ ] P0-T3 (Android) — Create `:core:network`, `:core:designsystem`, `:core:auth` as Android library modules (namespace `pe.mitienda.core.<name>`, same compile/min/target SDK, Java 21, Compose where needed). Keep dependency versions identical to `app`.
-- [ ] P0-T4 (Android) — Move Network, then Design, then Auth (one commit each), with their unit tests under each module's `src/test`.
+- [x] P0-T1 (iOS) — Create `Packages/MiTiendaKit` (Swift tools 5.10, platform iOS 17) with the three products and their test targets. Add it to the project as a local package dependency of `MiTienda`. (`78e1173`)
+- [x] P0-T2 (iOS) — Move Network, then Design, then Auth (one commit each), fixing access levels and imports. Move the matching tests from `MiTiendaTests`. (`24a4039, 544d3bd, e10d00b; fixes 99005f3..d3c04ef`)
+- [x] P0-T3 (Android) — Create `:core:network`, `:core:designsystem`, `:core:auth` as Android library modules (namespace `pe.mitienda.core.<name>`, same compile/min/target SDK, Java 21, Compose where needed). Keep dependency versions identical to `app`. (`b13d4e0`)
+- [x] P0-T4 (Android) — Move Network, then Design, then Auth (one commit each), with their unit tests under each module's `src/test`. (`59c6142, 407b2b8, b4ea69a; fixes c051955, b30413b`)
 
 ### Verification
 
@@ -128,15 +130,29 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 - Manual on simulator/emulator, client app: launch with each theme (Claro, Oscuro, Arena) and one non-default accent; open product → detail → back (transition); login, logout. Screenshots: Productos in Oscuro and the login screen, both platforms.
 - `git diff --stat main` shows moves and import changes only; any logic change must be listed in the report as a deviation.
 
+### Review (Claude, 2026-12-21)
+
+Implemented and pair-reviewed by DeepSeek V4.1 Flash (max) in OpenCode. Rerun by Claude on the branch heads: iOS app 31/31 (baseline 30), `MiTiendaKit` tests succeeded, Android 42/42 (baseline 32) and `:app:assembleDebug`. Screenshots of Productos (Oscuro) and login checked on both platforms.
+
+The pair review found and the implementer fixed: client list sync no longer awaited after login/signup (both), signup still submittable with `allowsSignup = false` (both), concrete persistence built in a UI store (iOS), public API wider than needed (both).
+
+Manual login and logout confirmed by the owner. Merged: andyromerodev/mitienda-ios#5 and andyromerodev/mitienda-android#5 (2026-12-21).
+
 ---
 
 ## P1 · Store app skeleton
+
+Branch `feat/store-app-p1` in the three repos. Implementer prompt: `odd/prompts/p1-store-app.md`. A1 confirmed by the owner (2026-12-21).
+
+- P1-S12. In debug builds only, the store app can point to another server: iOS environment variable `MITIENDA_API_BASE_URL`; Android Gradle property `negocioApiBaseUrl` (default production), with cleartext traffic allowed only in the debug manifest. Release builds always use `https://app.pidelo.workers.dev`.
 
 ### Web (small, first)
 
 - P1-S1. `GET /api/app/tiendas` adds to each store `permisos: { caja, pedidos, catalogo, inventario, finanzas }`, booleans computed with `canAccessPOS`, `canAccessOrders`, `canManageCatalog`, `canAccessInventory`, `canViewFinancials` from `src/lib/rbac.ts`. Existing fields unchanged. Test the mapping for the four roles.
 
 - P1-S1b. Cost data only for owners. `GET /api/app/tiendas/{slug}/variantes/{id}/movimientos` returns `variante.costo` and each movement's `costoUnitario` only when `canViewFinancials(rol)`; for other roles the fields are omitted (not `null`). Audit every other `/api/app` route for cost, margin or sales totals with the same rule and list what you checked in the report. Tests: owner gets the fields; empleado, cajero and almacen do not.
+
+- P1-S1c. Write permissions (owner, 2026-12-21: a cashier must not edit products or inventory). The server rejects product, variant and category writes without `canManageCatalog(rol)` and stock movement writes without `canAccessInventory(rol)`, in Server Actions and `/api/app` routes alike (403 in the API). Sales from Caja keep working for cashiers. Tests per role.
 
 ### Apps
 
@@ -158,13 +174,14 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 
 ### Tasks
 
-- [ ] P1-T1 (web) — `permisos` in `GET /api/app/tiendas`, pure mapping function in `src/features/store-membership/domain` with tests.
-- [ ] P1-T1b (web) — P1-S1b: hide cost fields from non-owners, with tests. Own commit.
-- [ ] P1-T2 (iOS) — Target, scheme, app entry, composition root, shell, login wiring.
-- [ ] P1-T3 (iOS) — StorePicker feature (domain model `MemberStore` with `permissions`, repository port, remote + local data sources, use case `SelectStoreUseCase` only if it holds real logic, Store/State/Intent/Effect, view) with tests.
-- [ ] P1-T4 (iOS) — Summary and More features with tests (state for loading/content/error/offline, banner rules, 401/404 handling).
-- [ ] P1-T5 (Android) — `:app-negocio` module, composition, shell, login wiring.
-- [ ] P1-T6 (Android) — StorePicker, Summary, More, matching iOS, with tests.
+- [x] P1-T1c (web) — P1-S1c. Own commit. (`6cbc9d4`)
+- [x] P1-T1 (web) — `permisos` in `GET /api/app/tiendas`, pure mapping function in `src/features/store-membership/domain` with tests. (`1b556eb, e0b8e69`)
+- [x] P1-T1b (web) — P1-S1b: hide cost fields from non-owners, with tests. Own commit. (`c92f13d, 538a6c9`)
+- [x] P1-T2 (iOS) — Target, scheme, app entry, composition root, shell, login wiring. (`iOS feat/store-app-p1`)
+- [x] P1-T3 (iOS) — StorePicker feature (domain model `MemberStore` with `permissions`, repository port, remote + local data sources, use case `SelectStoreUseCase` only if it holds real logic, Store/State/Intent/Effect, view) with tests. (`iOS feat/store-app-p1`)
+- [x] P1-T4 (iOS) — Summary and More features with tests (state for loading/content/error/offline, banner rules, 401/404 handling). (`iOS feat/store-app-p1`)
+- [x] P1-T5 (Android) — `:app-negocio` module, composition, shell, login wiring. (`Android feat/store-app-p1`)
+- [x] P1-T6 (Android) — StorePicker, Summary, More, matching iOS, with tests. (`Android feat/store-app-p1`)
 
 ### Verification
 
@@ -172,6 +189,16 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 - iOS: tests for schemes `MiTienda`, `MiTiendaNegocio`, `MiTiendaKit-Package`.
 - Android: `./gradlew testDebugUnitTest :app:assembleDebug :app-negocio:assembleDebug`.
 - Manual against the **local** dev server (never production) with test accounts: one with no store, one owner with 2 stores, one cashier. Screenshots both platforms: picker with 2 stores; Resumen as owner (with Ventas) and as cashier (without); expired-plan banner; Más; offline Resumen.
+
+### Review (Claude, 2026-12-21)
+
+Implemented and pair-reviewed by DeepSeek V4.1 Flash (max). Rerun by Claude on the branch heads: web test, typecheck and build pass; iOS MiTienda 31/31, MiTiendaNegocio 88/88, MiTiendaKit 29/29; Android 152/152 with both debug APKs.
+
+Pair review found and the implementers fixed: cached summary and picker state visible across accounts (both apps), stale store after a 404 (both), late logout of an old session able to clear a new one and no offline launch (iOS), untested route redaction and variant cost wiped by a non-owner edit (web).
+
+Manual verification done (Claude, 2026-12-21) against a local server on a temporary Neon branch (deleted afterwards), iOS simulator and Android emulator: owner with 2 stores (picker, expired badge, Resumen with Ventas, expired-plan banner), cashier (single store opens directly, no Ventas card), account without stores (empty state). All passed. Not covered: offline Resumen. Minor: the business login screen keeps the client app's "Volver" button and subtitle. Screenshots in `mitienda-capturas/p1/`.
+
+Pending: PRs.
 
 ---
 
@@ -188,12 +215,41 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 
 ### Tasks
 
-- [ ] P2-T1 (iOS) — Inventory feature: domain (variant, movement, outbox item, rules for valid quantities), ports, SwiftData entities, remote data source, outbox sync use case, Stores and views, tests (including idempotent retry: the same `clientMutationId` is resent, never regenerated).
-- [ ] P2-T2 (Android) — Same with Room (new `NegocioDatabase` in `:app-negocio`, not the client DB), WorkManager not required: sync triggers as in P2-S5.
+- [x] P2-T1 (iOS) — Inventory feature: domain (variant, movement, outbox item, rules for valid quantities), ports, SwiftData entities, remote data source, outbox sync use case, Stores and views, tests (including idempotent retry: the same `clientMutationId` is resent, never regenerated).
+- [x] P2-T2 (Android) — Same with Room (new `NegocioDatabase` in `:app-negocio`, not the client DB), WorkManager not required: sync triggers as in P2-S5.
 
 ### Verification
 
 - Platform tests as in P1. Manual: register 3 movements offline, go online, all synced once (check `movimientos_inventario` has 3 rows on the local DB, no duplicates after forcing a retry). Screenshots: list, low-stock filter, detail, pending and error states.
+
+### Review (Claude, 2026-12-21)
+
+Code read of `feat/store-app-p2` in both repos. Android unit tests 240, 0 failures, both debug APKs build; iOS `MiTienda`, `MiTiendaNegocio` and `MiTiendaKit-Package` tests exit 0. No layer violations in domain or presentation imports. Manual verification not done. Findings come from reading the code, not from reproducing them.
+
+- [x] P2-R1 (both) — Movements in `Error` still change the displayed stock (iOS `OutboxCenterState.stockDelta`, `InventoryStore.applyOutboxRows`, `VariantDetailStore`; Android `InventoryPresenters`). Only pending movements should count.
+- [x] P2-R2 (iOS, P2-S5) — After a sync the list cache keeps the old stock: the fresh value only arrives if a view refetches successfully. Patch cached list and detail stock as Android `InventoryRepositoryImpl.fetchDetail` does, also when no view is observing.
+- [x] P2-R3 (iOS) — `OutboxCenter.performSync` loops forever if the calling task is cancelled while items are pending (`SyncOutboxUseCase` returns no error, `hasRemainingPending` continues). Stop on cancellation.
+- [x] P2-R4 (iOS) — `OutboxRepositoryImpl` ignores save errors (`try?`): a movement can be lost without any message. Surface the failure to the form.
+- [x] P2-R5 (Android) — `OutboxSyncScheduler` status is global across stores: one store's expired plan or server error shows on every store. Keep it per store slug.
+- [x] P2-R6 (parity) — iOS syncs only the active store, Android syncs every openable store. iOS should match Android.
+- [x] P2-R7 (iOS, minor) — Manual "Sincronizar" is ignored while an automatic sync not held in `syncTask` is running.
+
+Fixed by Claude on 2026-12-21 at the user's request (iOS `3dc0162`, Android: last commit of `feat/store-app-p2`), test first. Android 243 tests, 0 failures, both debug APKs; iOS `MiTiendaNegocio` 183, 0 failures. P2-R6 limit: iOS syncs the other stores only while one store is open; Android also from the store picker. Manual verification still pending.
+
+### Manual verification (Claude, 2026-12-21)
+
+Local server on the temporary Neon branch `qa-store-app-p2`, iPhone 17 Pro simulator and Android emulator. Screenshots in `mitienda-capturas/p2/`.
+
+- Both platforms: list with "Bajo", low-stock filter, detail with cost for the owner, 3 movements offline (optimistic stock, "Pendiente", badge 3), logout warning, all synced once (3 rows each in `movimientos_inventario`), a rejected movement shows "Error" without changing stock and "Reintentar" syncs it.
+- iOS offline was simulated by stopping the server (sync on foreground); Android used airplane mode (sync on connectivity return). iOS search by SKU works. Android cashier sees no Inventario tab and no sales card.
+- [x] P2-R8 (Android, found in the run) — The movement form stayed disabled ("Guardando…") after the first save, keeping the old input. Fixed (`05ce06d`).
+- [x] P2-R9 (web) — The sync API and panel actions returned raw SQL errors. Fixed on `fix/sync-error-messages` (`fcc99e4`); 190 web tests, typecheck OK; checked in the Android app. Merged in mitienda#18 and deployed on 2026-12-21 (Worker version `240d96c8`).
+- Minor: the iOS form title is truncated; Resumen keeps old values after a sync until refreshed.
+- Not covered: forced duplicate retry by hand (unit tests only), iOS connectivity trigger, iOS cashier, cost hidden for a member with inventory but no finances, Android search.
+
+Pull requests merged on 2026-12-21: mitienda-ios#7 (`efa0af5`), mitienda-android#7 (`7106c08`). P2 closed.
+
+Follow-up, not blocking: files slightly over 300 lines (`InventoryListScreen`, `VariantDetailScreen`, `InventoryListViewModel`, `OutboxCenter`, `VariantDetailStore`, `InventoryView`); Android sync orchestration lives in `composition` instead of application.
 
 ---
 
@@ -217,11 +273,55 @@ Verified by Claude on 2026-12-17: `pnpm test` 134/134, typecheck 0, build 0; on 
 
 ### Tasks
 
-- [ ] P3-T0 (web) — P3-S0: migration, trigger, delta query, `varianteIds`, tests. Own commit; Claude reviews before the apps rely on it.
-- [ ] P3-T1 (iOS) — Catalog sync and local storage, with tests (full vs delta, price list resolution as returned by the server).
-- [ ] P3-T2 (iOS) — Cart and checkout (MVI), outbox integration, receipt, tests.
-- [ ] P3-T3 (iOS) — Barcode scanner.
-- [ ] P3-T4 (Android) — P3-T1 to P3-T3 equivalents.
+- [x] P3-T0 (web) — P3-S0: migration, trigger, delta query, `varianteIds`, tests. Own commit; Claude reviews before the apps rely on it.
+- [x] P3-T1 (iOS) — Catalog sync and local storage, with tests (full vs delta, price list resolution as returned by the server).
+- [x] P3-T2 (iOS) — Cart and checkout (MVI), outbox integration, receipt, tests.
+- [x] P3-T3 (iOS) — Barcode scanner.
+- [x] P3-T4 (Android) — P3-T1 to P3-T3 equivalents.
+
+### Review of P3-T0 (Claude, 2026-12-21)
+
+`e331256` on `feat/store-app-p3`, implemented by DeepSeek. `pnpm test` 210/210, typecheck OK. Migration `0015` applied by hand to the temporary branch `qa-store-app-p2` and the real endpoint checked: variant, product, movement and deactivation each appear in the delta, nothing without changes, `varianteIds` complete, `desde` works and rejects junk. The 3000-row limit is covered by unit tests only. No blocking findings.
+
+- Note: `isCatalogChangeAfter` mirrors the SQL and is only used by tests.
+- Limit (P3-S2): an offer that expires changes `precioVenta` without any update, so the delta does not resend it until a full reload. The server total still wins on sync.
+- Released on 2026-12-22: merged in mitienda#19 (`721fe4e`), `0015` applied to production (backup branch `respaldo-pre-0015`), Worker version `be242b80`.
+
+### Review of P3-T1..T4 (Claude, 2026-12-22)
+
+Branch `feat/store-app-p3` in both app repos (5 commits each, not pushed). Rerun by Claude: Android 334/334 (`app-negocio` 277) and both debug APKs; iOS `MiTiendaNegocio` 277/277 and `MiTienda` 31/31. The `MiTiendaKit` failure reported by the implementer was not rerun; the branch does not touch `Packages/`.
+
+- [x] P3-R1 (Android, S6): "Ventas de hoy" adds rejected (`Error`) sales to the day total (`CheckoutPresenters.todaySalesUi`). iOS excludes them. Fixed in `e247219`; rerun by Claude 334/334.
+- [x] P3-R2 (iOS, S3): the cart does not limit quantities by stock. The web POS and Android block it ("… no tiene stock.", "Solo hay N de …"). Fixed in `a0fe7ac`.
+- [x] P3-R3 (iOS, S7): camera permission is requested only if `DataScannerViewController.isAvailable`; if it is false before the permission is granted, the sheet spins forever. Request with `isSupported` only. Unconfirmed, needs a real iPhone. Fixed in `042c0b7`; still to try on a real iPhone.
+- [x] P3-R4 (iOS, S7): the scanner matches the barcode only; Android also matches the SKU. Fixed in `996d004`.
+
+Rerun by Claude after the fixes: iOS `MiTiendaNegocio` 291/291, `MiTienda` 31/31. Minor, left as is: `shouldRequestPermission` takes an `isAvailable` argument it ignores.
+
+### Manual verification of P3 (DeepSeek via opencode, 2026-12-22)
+
+Both apps against the local server and the Neon branch `qa-store-app-p2`. Passed: offline sales, one sync each (server numbers #1–#5, #3 an extra online sale), stock after sync equals the start minus what both apps sold, stock block, "Ventas de hoy" totals. Screenshots in `~/Documents/mitienda-capturas/p3/`. Real scanning not tested (needs a real device).
+
+Findings, as reported by the testers (not yet checked in code):
+
+- [x] P3-M1 (iOS): "Cliente" drops characters when typing fast. `5a11014`
+- [x] P3-M2 (iOS): the stock error stays after lowering the quantity. `c5d9a84`
+- [x] P3-M3 (iOS): payment method and "Ventas de hoy" rows only respond on the text or the radio, not the whole row. `1b4eeef`
+- [x] P3-M4 (Android): the bottom bar covers the scanner preview and clips its hint. `2846efd`
+- [x] P3-M5 (Android): "+" in the cart is blocked by stock without a message. `b1f4ea3`
+- [x] P3-M6 (Android): a synced sale cannot be reopened from "Ventas de hoy"; iOS can. `dd5baea`
+- [x] P3-M7 (Android): the floating cart bar covers the last product card, and the stock snackbar covers the cart bar. `2846efd`. Android M8 in `0785deb`; rerun by Claude 340/340.
+- [x] P3-M8 (both): a price list with a minimum quantity applies nothing below it and does not say why (check the web POS). `2f23ffb`
+- [x] P3-M9 (iOS): "Resumen" is not refreshed after a sync (seen in P2 too). `b89f60e`
+
+After the fixes, rerun by Claude: iOS `MiTiendaNegocio` 303/303, `MiTienda` 31/31; Android 340/340.
+
+- Unexplained: iOS "Inventario" showed Foco LED H4 at 0 while "Caja" showed 1; both showed 1 later.
+- [x] P3-R5 (Android, S5): withdrawn, Claude's mistake: `SaleOutboxRepositoryImpl.markSynced` already logs it. `2bb47c1` only strengthens its test.
+
+Note: ML Kit and CameraX take the debug APK from 21 MB to 49 MB; ML Kit is under Google's terms.
+
+- PRs mitienda-ios#8 (`bec6b74`) and mitienda-android#8 (`30c4d55`) merged 2026-12-22.
 
 ### Verification
 
