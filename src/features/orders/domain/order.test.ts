@@ -109,8 +109,21 @@ describe("orders domain: formatting and validation", () => {
     assert.equal(formatMoney("1234.5"), "1234.50");
   });
 
-  it("recognizes UUID order ids", () => {
+  it("accepts only well-formed UUID order ids", () => {
     assert.equal(isOrderId("11111111-1111-4111-8111-111111111111"), true);
-    assert.equal(isOrderId("not-a-uuid"), false);
+    assert.equal(isOrderId("AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE"), true);
+    for (const value of [
+      "not-a-uuid",
+      "------------------------------------",
+      "11111111111141118111111111111111",
+      "11111111-1111-4111-8111-11111111111",
+      "11111111-1111-4111-8111-1111111111111",
+      "11111111-1111-4111-8111-11111111111g",
+      "11111111-111-4111-8111-111111111111",
+      "1111111111-11-4111-8111-111111111111",
+      "11111111-1111-4111-8111-11111111-111",
+    ]) {
+      assert.equal(isOrderId(value), false, value);
+    }
   });
 });

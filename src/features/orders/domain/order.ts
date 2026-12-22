@@ -76,7 +76,7 @@ export function isPaymentMethod(value: string): boolean {
   return PAYMENT_METHODS.includes(value);
 }
 
-const UUID = /^[0-9a-f-]{36}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isOrderId(value: string): boolean {
   return UUID.test(value);

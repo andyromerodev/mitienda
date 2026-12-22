@@ -1,5 +1,6 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { RateLimitError } from "@/lib/errores";
 import { suscripcionVigente } from "@/lib/suscripcion";
 import type { Plan, Tienda } from "@/db/schema";
 
@@ -52,7 +53,7 @@ export async function frenarRafagas(usuarioId: string) {
   }
   if (!limitador) return;
   const { success } = await limitador.limit({ key: `escritura:${usuarioId}` });
-  if (!success) throw new Error("Vas muy rápido. Espera un minuto e inténtalo de nuevo.");
+  if (!success) throw new RateLimitError("Vas muy rápido. Espera un minuto e inténtalo de nuevo.");
 }
 
 /** Correos de "olvidé mi contraseña" que puede recibir una cuenta en 24 horas. */

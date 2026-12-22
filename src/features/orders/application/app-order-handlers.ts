@@ -1,4 +1,5 @@
 import { ErrorApi, json, ruta } from "@/lib/api-app-response";
+import { RateLimitError } from "@/lib/errores";
 import type { StoreRole } from "@/lib/rbac";
 import { suscripcionVigente } from "@/lib/suscripcion";
 import type { StoreStatus } from "@/features/store-approval/domain/store-approval";
@@ -47,8 +48,8 @@ async function checkRateLimit(frenarRafagas: (usuarioId: string) => Promise<void
   try {
     await frenarRafagas(usuarioId);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Vas muy rápido. Espera un minuto e inténtalo de nuevo.";
-    throw new ErrorApi(429, message);
+    if (error instanceof RateLimitError) throw new ErrorApi(429, error.message);
+    throw error;
   }
 }
 

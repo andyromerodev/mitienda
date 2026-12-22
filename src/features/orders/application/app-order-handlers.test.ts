@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { RateLimitError } from "@/lib/errores";
 import type { StoreRole } from "@/lib/rbac";
 import type { StoreStatus } from "@/features/store-approval/domain/store-approval";
 import {
@@ -370,12 +371,39 @@ describe("orders application: POST /api/app/tiendas/[slug]/pedidos/[id]/confirma
   });
 
   it("rate limits each user and maps a limiter rejection to 429", async () => {
-    const { post, fake } = setupConfirm({ rateLimitError: new Error("Vas muy rápido. Espera un minuto e inténtalo de nuevo.") });
+    const { post, fake } = setupConfirm({ rateLimitError: new RateLimitError("Vas muy rápido. Espera un minuto e inténtalo de nuevo.") });
 
     const response = await post();
 
     assert.equal(response.status, 429);
     assert.deepEqual(await response.json(), { error: "Vas muy rápido. Espera un minuto e inténtalo de nuevo." });
+    assert.equal(fake.confirmCalls.length, 0);
+  });
+
+  it("returns 404 for malformed ids before touching the repository", async () => {
+    const { post, fake } = setupConfirm();
+
+    const response = await post("------------------------------------");
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Pedido no encontrado." });
+    assert.equal(fake.transactions.length, 0);
+  });
+
+  it("lets non-rate-limit limiter errors reach the generic 500 handler", async () => {
+    const { post, fake } = setupConfirm({
+      rateLimitError: new Error("Vas muy rápido. Espera un minuto e inténtalo de nuevo."),
+    });
+
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      const response = await post();
+      assert.equal(response.status, 500);
+      assert.deepEqual(await response.json(), { error: "Algo salió mal en el servidor." });
+    } finally {
+      console.error = originalError;
+    }
     assert.equal(fake.confirmCalls.length, 0);
   });
 });
@@ -437,11 +465,38 @@ describe("orders application: POST /api/app/tiendas/[slug]/pedidos/[id]/anular",
   });
 
   it("maps a limiter rejection to 429", async () => {
-    const { post, fake } = setupCancel({ rateLimitError: new Error("Vas muy rápido. Espera un minuto e inténtalo de nuevo.") });
+    const { post, fake } = setupCancel({ rateLimitError: new RateLimitError("Vas muy rápido. Espera un minuto e inténtalo de nuevo.") });
 
     const response = await post();
 
     assert.equal(response.status, 429);
+    assert.equal(fake.cancelCalls.length, 0);
+  });
+
+  it("returns 404 for malformed ids before touching the repository", async () => {
+    const { post, fake } = setupCancel();
+
+    const response = await post("------------------------------------");
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Pedido no encontrado." });
+    assert.equal(fake.transactions.length, 0);
+  });
+
+  it("lets non-rate-limit limiter errors reach the generic 500 handler", async () => {
+    const { post, fake } = setupCancel({
+      rateLimitError: new Error("Vas muy rápido. Espera un minuto e inténtalo de nuevo."),
+    });
+
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      const response = await post();
+      assert.equal(response.status, 500);
+      assert.deepEqual(await response.json(), { error: "Algo salió mal en el servidor." });
+    } finally {
+      console.error = originalError;
+    }
     assert.equal(fake.cancelCalls.length, 0);
   });
 });
