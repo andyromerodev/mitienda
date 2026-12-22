@@ -3,10 +3,16 @@ export type EstadoAccion = { error?: string; ok?: string } | undefined;
 /** Convierte excepciones en un mensaje para mostrar en el formulario. */
 export function mensajeDeError(e: unknown): string {
   if (e instanceof Error) {
+    // Drizzle wraps the driver error: the Postgres reason is in `cause`.
+    const failedQuery = e.message.startsWith("Failed query");
+    const msg = failedQuery && e.cause instanceof Error ? e.cause.message : e.message;
     // Errores de Postgres que vale la pena explicar
-    const msg = e.message;
     if (/unique|duplicate key/i.test(msg)) return "Ya existe un registro con ese valor (nombre, SKU o dirección).";
     if (/row-level security/i.test(msg)) return "No tienes acceso a ese registro.";
+    if (failedQuery) {
+      console.error(e);
+      return "Algo salió mal.";
+    }
     return msg;
   }
   return "Algo salió mal.";

@@ -4,6 +4,7 @@ import { suscripcionVigente } from "@/lib/acceso";
 import { ErrorApi, json, miembroApi, ruta } from "@/lib/api-app";
 import { checkSyncWriteAccess } from "@/features/store-membership/domain/write-permissions";
 import { parseSyncPayload } from "@/lib/offline-sync";
+import { DomainError, publicErrorMessage } from "@/lib/errores";
 import { crearVenta } from "@/lib/ventas";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -61,7 +62,7 @@ export const POST = ruta(async (req, { params }: Ctx) => {
       ventasResultados.push({
         clientId: v.clientId,
         ok: false,
-        error: e instanceof Error ? e.message : "No se pudo sincronizar la venta.",
+        error: publicErrorMessage(e, "No se pudo sincronizar la venta."),
       });
     }
   }
@@ -79,7 +80,7 @@ export const POST = ruta(async (req, { params }: Ctx) => {
           .from(schema.variantes)
           .where(and(eq(schema.variantes.id, m.varianteId), eq(schema.variantes.tiendaId, tienda.id)))
           .limit(1);
-        if (!variant) throw new Error("Variante no encontrada.");
+        if (!variant) throw new DomainError("Variante no encontrada.");
 
         return tx
           .insert(schema.movimientosInventario)
@@ -100,7 +101,7 @@ export const POST = ruta(async (req, { params }: Ctx) => {
       movimientosResultados.push({
         clientMutationId: m.clientMutationId,
         ok: false,
-        error: e instanceof Error ? e.message : "No se pudo sincronizar el movimiento.",
+        error: publicErrorMessage(e, "No se pudo sincronizar el movimiento."),
       });
     }
   }
