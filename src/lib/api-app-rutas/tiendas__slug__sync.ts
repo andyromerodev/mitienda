@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import { suscripcionVigente } from "@/lib/acceso";
 import { ErrorApi, json, miembroApi, ruta } from "@/lib/api-app";
+import { checkSyncWriteAccess } from "@/features/store-membership/domain/write-permissions";
 import { parseSyncPayload } from "@/lib/offline-sync";
-import { canAccessInventory, canAccessPOS } from "@/lib/rbac";
 import { crearVenta } from "@/lib/ventas";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -33,12 +33,8 @@ export const POST = ruta(async (req, { params }: Ctx) => {
   }
 
   const { ventas, movimientos } = parsed.data;
-  if (ventas.length > 0 && !canAccessPOS(rol)) {
-    throw new ErrorApi(403, "Tu rol no tiene permiso para sincronizar ventas.");
-  }
-  if (movimientos.length > 0 && !canAccessInventory(rol)) {
-    throw new ErrorApi(403, "Tu rol no tiene permiso para sincronizar movimientos de inventario.");
-  }
+  const acceso = checkSyncWriteAccess(rol, { salesCount: ventas.length, movementsCount: movimientos.length });
+  if (!acceso.ok) throw new ErrorApi(403, acceso.error);
 
   const ventasResultados: Array<
     { clientId: string; ok: true; id: string; numero: number; total: string; repetida?: boolean } | { clientId: string; ok: false; error: string }

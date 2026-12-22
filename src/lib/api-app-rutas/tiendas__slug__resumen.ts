@@ -1,17 +1,12 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
-import { json, miembroApi, ruta } from "@/lib/api-app";
+import { miembroApi } from "@/lib/api-app";
+import { createResumenGet, type ResumenData } from "@/features/store-membership/application/app-api-handlers";
 
 const { variantes: v, productos: p, stockVariantes: s } = schema;
 
-type Ctx = { params: Promise<{ slug: string }> };
-
-/** GET /api/app/tiendas/[slug]/resumen → los mismos números que el resumen del panel web. */
-export const GET = ruta(async (req, { params }: Ctx) => {
-  const { slug } = await params;
-  const { tienda, rol } = await miembroApi(req, slug);
-
-  const datos = await conTienda(tienda.id, async (tx) => {
+async function cargarResumen(tiendaId: string): Promise<ResumenData> {
+  return conTienda(tiendaId, async (tx) => {
     const { rows } = await tx.execute<{ productos: number; stockBajo: number; movimientosHoy: number; ventasSemana: number }>(sql`
       select
         (select count(*) from ${schema.productos})::int as "productos",
@@ -33,8 +28,7 @@ export const GET = ruta(async (req, { params }: Ctx) => {
       .limit(5);
     return { ...rows[0], bajos };
   });
+}
 
-  // Las ventas solo las ve el dueño, igual que en la web.
-  const { ventasSemana, ...resto } = datos;
-  return json({ ...resto, ...(rol === "dueno" ? { ventasSemana } : {}), moneda: tienda.moneda });
-});
+/** GET /api/app/tiendas/[slug]/resumen → los mismos números que el resumen del panel web. */
+export const GET = createResumenGet({ miembroApi, cargarResumen });

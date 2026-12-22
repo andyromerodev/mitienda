@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, schema } from "@/db";
+import { rolesForInventoryWrites } from "@/features/store-membership/domain/write-permissions";
 import { requireMiembro } from "@/lib/acceso";
 import { exigirPlanVigente, frenarRafagas } from "@/lib/limites";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
@@ -23,7 +24,7 @@ const esquema = z.object({
  */
 export async function registrarMovimiento(slug: string, varianteId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug, rolesForInventoryWrites());
     exigirPlanVigente(tienda);
     await frenarRafagas(usuario.id);
     const r = esquema.safeParse(Object.fromEntries(datos));

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { conTienda, db, schema, type Tx } from "@/db";
 import { nextPosition } from "@/features/categories/domain/category";
 import { requireMiembro } from "@/lib/acceso";
+import { variantValuesForUpdate } from "@/features/store-membership/domain/cost-visibility";
+import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { exigirPlanVigente, frenarRafagas, limitesDe } from "@/lib/limites";
 import { BUCKET_PRODUCTOS, borrarObjeto, subirObjeto, validarImagen } from "@/lib/storage";
@@ -95,7 +97,7 @@ async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, arc
 export async function crearProducto(slug: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   let productoId: string;
   try {
-    const { tienda, usuario } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug, rolesForCatalogWrites());
     exigirPlanVigente(tienda);
     await frenarRafagas(usuario.id);
     const p = esquemaProducto.safeParse(leer(datos));
@@ -182,7 +184,7 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
 
 export async function actualizarProducto(slug: string, productoId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda } = await requireMiembro(slug);
+    const { tienda } = await requireMiembro(slug, rolesForCatalogWrites());
     const p = esquemaProducto.safeParse(leer(datos));
     if (!p.success) return { error: p.error.issues[0].message };
     await conTienda(tienda.id, async (tx) => {
@@ -233,7 +235,7 @@ export async function eliminarProducto(slug: string, productoId: string, _: Esta
 
 export async function guardarVariante(slug: string, productoId: string, varianteId: string | null, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug);
+    const { tienda, usuario, rol } = await requireMiembro(slug, rolesForCatalogWrites());
     if (!varianteId) {
       exigirPlanVigente(tienda);
       await frenarRafagas(usuario.id);
@@ -252,9 +254,13 @@ export async function guardarVariante(slug: string, productoId: string, variante
       // El formulario de edición manda un "off" oculto más el checkbox ("on") si está marcado.
       activa: datos.getAll("activa").length === 0 || datos.getAll("activa").includes("on"),
     };
+    const valoresActualizar = variantValuesForUpdate(rol, valores);
     await conTienda(tienda.id, async (tx) => {
       if (varianteId) {
-        await tx.update(schema.variantes).set(valores).where(and(eq(schema.variantes.id, varianteId), eq(schema.variantes.productoId, productoId)));
+        await tx
+          .update(schema.variantes)
+          .set(valoresActualizar)
+          .where(and(eq(schema.variantes.id, varianteId), eq(schema.variantes.productoId, productoId)));
       } else {
         const { variantesPorProducto } = limitesDe(tienda);
         const [{ total }] = await tx.select({ total: count() }).from(schema.variantes).where(eq(schema.variantes.productoId, productoId));
@@ -272,7 +278,7 @@ export async function guardarVariante(slug: string, productoId: string, variante
 
 export async function subirImagenes(slug: string, productoId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
-    const { tienda, usuario } = await requireMiembro(slug);
+    const { tienda, usuario } = await requireMiembro(slug, rolesForCatalogWrites());
     exigirPlanVigente(tienda);
     await frenarRafagas(usuario.id);
     const archivos = (datos.getAll("imagenes") as File[]).filter((a) => a.size > 0);
@@ -293,7 +299,7 @@ export async function subirImagenes(slug: string, productoId: string, _: EstadoA
 
 export async function borrarImagen(slug: string, productoId: string, imagenId: string, _: EstadoAccion): Promise<EstadoAccion> {
   try {
-    const { tienda } = await requireMiembro(slug);
+    const { tienda } = await requireMiembro(slug, rolesForCatalogWrites());
     const clave = await conTienda(tienda.id, async (tx) => {
       const [img] = await tx
         .delete(schema.imagenesProducto)

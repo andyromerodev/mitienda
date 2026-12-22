@@ -1,21 +1,16 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
-import { ErrorApi, ejecutarAccion, json, leerFormulario, miembroApi, ruta } from "@/lib/api-app";
+import { ejecutarAccion, leerFormulario, miembroApi, ruta } from "@/lib/api-app";
 import { registrarMovimiento } from "@/app/panel/[slug]/inventario/acciones";
+import { createVariantMovementsGet, type VariantMovementsData } from "@/features/store-membership/application/app-api-handlers";
+import { rolesForInventoryWrites } from "@/features/store-membership/domain/write-permissions";
 
 const { movimientosInventario: m, variantes: v, productos: p, stockVariantes: s } = schema;
 
 type Ctx = { params: Promise<{ slug: string; id: string }> };
 
-const UUID = /^[0-9a-f-]{36}$/i;
-
-/** GET → variante con su stock y sus últimos 30 movimientos. */
-export const GET = ruta(async (req, { params }: Ctx) => {
-  const { slug, id } = await params;
-  const { tienda } = await miembroApi(req, slug);
-  if (!UUID.test(id)) throw new ErrorApi(404, "Variante no encontrada.");
-
-  const datos = await conTienda(tienda.id, async (tx) => {
+async function cargarMovimientos(tiendaId: string, varianteId: string): Promise<VariantMovementsData | null> {
+  const datos = await conTienda(tiendaId, async (tx) => {
     const [variante] = await tx
       .select({
         varianteId: v.id,
@@ -30,18 +25,18 @@ export const GET = ruta(async (req, { params }: Ctx) => {
       .from(v)
       .innerJoin(p, eq(p.id, v.productoId))
       .leftJoin(s, eq(s.varianteId, v.id))
-      .where(eq(v.id, id))
+      .where(eq(v.id, varianteId))
       .limit(1);
     if (!variante) return null;
     const movimientos = await tx
       .select({ id: m.id, tipo: m.tipo, cantidad: m.cantidad, costoUnitario: m.costoUnitario, nota: m.nota, fecha: m.createdAt, usuarioId: m.usuarioId })
       .from(m)
-      .where(eq(m.varianteId, id))
+      .where(eq(m.varianteId, varianteId))
       .orderBy(desc(m.createdAt))
       .limit(30);
     return { variante, movimientos };
   });
-  if (!datos) throw new ErrorApi(404, "Variante no encontrada.");
+  if (!datos) return null;
 
   // Nombres de usuario: fuera de RLS, con la conexión de plataforma y solo los ids ya filtrados por tienda.
   const ids = [...new Set(datos.movimientos.map((x) => x.usuarioId).filter((x): x is string => !!x))];
@@ -53,16 +48,21 @@ export const GET = ruta(async (req, { params }: Ctx) => {
     : [];
   const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
 
-  return json({
-    variante: datos.variante,
-    movimientos: datos.movimientos.map(({ usuarioId, ...x }) => ({ ...x, usuario: usuarioId ? (nombre.get(usuarioId) ?? null) : null })),
-  });
-});
+  const movimientos = datos.movimientos.map(({ usuarioId, ...x }) => ({
+    ...x,
+    usuario: usuarioId ? (nombre.get(usuarioId) ?? null) : null,
+  }));
+
+  return { variante: datos.variante, movimientos };
+}
+
+/** GET → variante con su stock y sus últimos 30 movimientos. */
+export const GET = createVariantMovementsGet({ miembroApi, cargarMovimientos });
 
 /** POST { tipo, cantidad, costoUnitario?, nota? } → registrarMovimiento (misma lógica que la web). */
 export const POST = ruta(async (req, { params }: Ctx) => {
   const { slug, id } = await params;
-  await miembroApi(req, slug);
+  await miembroApi(req, slug, rolesForInventoryWrites());
   const datos = await leerFormulario(req);
   return ejecutarAccion(() => registrarMovimiento(slug, id, undefined, datos));
 });
