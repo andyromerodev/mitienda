@@ -228,6 +228,8 @@ export const variantes = pgTable(
     activa: boolean("activa").notNull().default(true),
     orden: integer("orden").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Maintained by the variantes_set_updated_at trigger; drives the incremental catalog delta. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("variantes_producto_idx").on(t.productoId),
