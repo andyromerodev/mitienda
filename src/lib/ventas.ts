@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "@/db";
+import { DomainError } from "@/lib/errores";
 import { resolveEffectivePrice, type PriceListRule, type VariantPriceOverride } from "@/features/pricing/domain/price-list";
 
 /*
@@ -49,13 +50,13 @@ export async function siguienteNumeroVenta(tx: Tx, tiendaId: string): Promise<nu
 function consolidar(items: ItemSolicitado[]): ItemSolicitado[] {
   const mapa = new Map<string, number>();
   for (const { varianteId, cantidad } of items) {
-    if (!Number.isInteger(cantidad) || cantidad < 1) throw new Error("Las cantidades deben ser números enteros mayores a 0.");
+    if (!Number.isInteger(cantidad) || cantidad < 1) throw new DomainError("Las cantidades deben ser números enteros mayores a 0.");
     mapa.set(varianteId, (mapa.get(varianteId) ?? 0) + cantidad);
   }
   const lista = [...mapa].map(([varianteId, cantidad]) => ({ varianteId, cantidad }));
-  if (lista.length === 0) throw new Error("Agrega al menos un producto.");
-  if (lista.length > MAX_ITEMS_VENTA) throw new Error(`Máximo ${MAX_ITEMS_VENTA} productos distintos por venta.`);
-  if (lista.some((i) => i.cantidad > MAX_CANTIDAD_ITEM)) throw new Error(`Máximo ${MAX_CANTIDAD_ITEM} unidades por producto.`);
+  if (lista.length === 0) throw new DomainError("Agrega al menos un producto.");
+  if (lista.length > MAX_ITEMS_VENTA) throw new DomainError(`Máximo ${MAX_ITEMS_VENTA} productos distintos por venta.`);
+  if (lista.some((i) => i.cantidad > MAX_CANTIDAD_ITEM)) throw new DomainError(`Máximo ${MAX_CANTIDAD_ITEM} unidades por producto.`);
   return lista;
 }
 
@@ -90,7 +91,7 @@ async function bloquearVariantes(tx: Tx, ids: string[]): Promise<Map<string, Var
     .innerJoin(productos, eq(productos.id, variantes.productoId))
     .where(inArray(variantes.id, ordenados));
   const mapa = new Map(filas.map((f) => [f.id, f]));
-  for (const id of ids) if (!mapa.has(id)) throw new Error("Uno de los productos ya no existe. Actualiza la página.");
+  for (const id of ids) if (!mapa.has(id)) throw new DomainError("Uno de los productos ya no existe. Actualiza la página.");
   return mapa;
 }
 
@@ -123,7 +124,7 @@ async function validarStock(tx: Tx, items: ItemSolicitado[], datos: Map<string, 
   const faltan = items.filter((i) => (stock.get(i.varianteId) ?? 0) < i.cantidad);
   if (faltan.length) {
     const detalle = faltan.map((i) => `${descripcionVariante(datos.get(i.varianteId)!)}: hay ${stock.get(i.varianteId) ?? 0}`).join("; ");
-    throw new Error(`No hay suficiente stock. ${detalle}.`);
+    throw new DomainError(`No hay suficiente stock. ${detalle}.`);
   }
 }
 
@@ -181,7 +182,7 @@ export async function crearVenta(tx: Tx, d: DatosVenta): Promise<{ id: string; n
     items.map((i) => i.varianteId),
   );
   const inactiva = items.find((i) => !datos.get(i.varianteId)!.activa);
-  if (inactiva) throw new Error(`${descripcionVariante(datos.get(inactiva.varianteId)!)} no está disponible.`);
+  if (inactiva) throw new DomainError(`${descripcionVariante(datos.get(inactiva.varianteId)!)} no está disponible.`);
   if (estado === "pagada" && !d.allowNegativeStock) await validarStock(tx, items, datos);
 
   let listaActiva: PriceListRule | null = null;
@@ -270,7 +271,7 @@ export async function crearVenta(tx: Tx, d: DatosVenta): Promise<{ id: string; n
 
 async function bloquearVenta(tx: Tx, ventaId: string) {
   const [venta] = await tx.select().from(ventas).where(eq(ventas.id, ventaId)).for("update");
-  if (!venta) throw new Error("Venta no encontrada.");
+  if (!venta) throw new DomainError("Venta no encontrada.");
   return venta;
 }
 
@@ -280,7 +281,7 @@ export async function confirmarVenta(
   d: { tiendaId: string; ventaId: string; usuarioId: string | null; metodoPago?: string | null },
 ): Promise<{ numero: number }> {
   const venta = await bloquearVenta(tx, d.ventaId);
-  if (venta.estado !== "pendiente") throw new Error(venta.estado === "pagada" ? "Ese pedido ya fue confirmado." : "Ese pedido está anulado.");
+  if (venta.estado !== "pendiente") throw new DomainError(venta.estado === "pagada" ? "Ese pedido ya fue confirmado." : "Ese pedido está anulado.");
   const filas = await tx
     .select({ varianteId: ventaItems.varianteId, cantidad: ventaItems.cantidad, costo: ventaItems.costoUnitario })
     .from(ventaItems)
@@ -308,7 +309,7 @@ export async function confirmarVenta(
 /** Anula una venta o pedido. Si estaba pagada, devuelve el stock. */
 export async function anularVenta(tx: Tx, d: { tiendaId: string; ventaId: string; usuarioId: string | null }): Promise<{ numero: number }> {
   const venta = await bloquearVenta(tx, d.ventaId);
-  if (venta.estado === "anulada") throw new Error("Esa venta ya estaba anulada.");
+  if (venta.estado === "anulada") throw new DomainError("Esa venta ya estaba anulada.");
   if (venta.estado === "pagada") {
     // Devuelve exactamente lo que salió por esta venta.
     const salidas = await tx
