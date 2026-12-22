@@ -1,36 +1,46 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
-import { conTienda, schema } from "@/db";
-import { ErrorApi, json, miembroApi, ruta } from "@/lib/api-app";
-import { getCountryConfig } from "@/lib/countries";
-import { paymentMethodsForCountry } from "@/lib/metodos-pago";
+import { and, asc, eq, exists, gt, or, sql, type SQL } from "drizzle-orm";
+import { conTienda, schema, type Tx } from "@/db";
+import { miembroApi } from "@/lib/api-app";
 import { PRECIO_VIGENTE } from "@/lib/ventas";
+import {
+  createCatalogoGet,
+  type CatalogData,
+  type CatalogQuery,
+} from "@/features/catalog/application/app-catalog-handler";
 
-const { productos: p, variantes: v, stockVariantes: s, imagenesProducto: img, listasPrecios: lp, preciosVariante: pv } = schema;
-
-type Ctx = { params: Promise<{ slug: string }> };
+const {
+  productos: p,
+  variantes: v,
+  stockVariantes: s,
+  imagenesProducto: img,
+  listasPrecios: lp,
+  preciosVariante: pv,
+  movimientosInventario: m,
+} = schema;
 
 /**
- * GET /api/app/tiendas/[slug]/catalogo?updatedAfter=<ISO>
- * Returns delta-friendly catalog, active price lists, and country/payment config for offline SQLite storage.
+ * A variant belongs to the delta when its product changed, the variant itself
+ * changed, or it has an inventory movement after the cursor (mirrors
+ * `isCatalogChangeAfter` in catalog-delta.ts). Inactive variants are included
+ * so the app can hide them.
  */
-export const GET = ruta(async (req, { params }: Ctx) => {
-  const { slug } = await params;
-  const { tienda, rol } = await miembroApi(req, slug);
+function deltaFilter(updatedAfter: Date, tx: Tx): SQL | undefined {
+  return or(
+    gt(p.updatedAt, updatedAfter),
+    gt(v.updatedAt, updatedAfter),
+    exists(
+      tx
+        .select({ uno: sql`1` })
+        .from(m)
+        .where(and(eq(m.varianteId, v.id), gt(m.createdAt, updatedAfter))),
+    ),
+  );
+}
 
-  const url = new URL(req.url);
-  const rawAfter = url.searchParams.get("updatedAfter");
-  let updatedAfter: Date | null = null;
-  if (rawAfter) {
-    const parsed = new Date(rawAfter);
-    if (Number.isNaN(parsed.getTime())) throw new ErrorApi(400, "Parámetro updatedAfter inválido.");
-    updatedAfter = parsed;
-  }
-
-  const serverTime = new Date().toISOString();
-  const countryConfig = getCountryConfig(tienda.pais);
-
-  const [productos, listasPrecios, preciosVariante] = await conTienda(tienda.id, async (tx) => {
-    const prods = await tx
+async function cargarCatalogo(tiendaId: string, query: CatalogQuery): Promise<CatalogData> {
+  const { updatedAfter, desde, limite } = query;
+  return conTienda(tiendaId, async (tx) => {
+    const productos = await tx
       .select({
         varianteId: v.id,
         productoId: p.id,
@@ -50,11 +60,19 @@ export const GET = ruta(async (req, { params }: Ctx) => {
       .from(v)
       .innerJoin(p, eq(p.id, v.productoId))
       .leftJoin(s, eq(s.varianteId, v.id))
-      .where(updatedAfter ? gt(p.updatedAt, updatedAfter) : undefined)
-      .orderBy(asc(p.nombre), asc(v.orden), asc(v.createdAt))
-      .limit(3000);
+      .where(updatedAfter ? deltaFilter(updatedAfter, tx) : undefined)
+      .orderBy(asc(p.nombre), asc(v.orden), asc(v.createdAt), asc(v.id))
+      .limit(limite)
+      .offset(desde);
 
-    const listas = await tx
+    // Every variant that still exists in the store, including inactive ones, on every page.
+    const filasVarianteIds = await tx
+      .select({ id: v.id })
+      .from(v)
+      .orderBy(asc(v.id));
+    const varianteIds = filasVarianteIds.map((fila) => fila.id);
+
+    const listasPrecios = await tx
       .select({
         id: lp.id,
         nombre: lp.nombre,
@@ -64,10 +82,10 @@ export const GET = ruta(async (req, { params }: Ctx) => {
         activa: lp.activa,
       })
       .from(lp)
-      .where(and(eq(lp.tiendaId, tienda.id), eq(lp.activa, true)))
+      .where(and(eq(lp.tiendaId, tiendaId), eq(lp.activa, true)))
       .orderBy(asc(lp.createdAt));
 
-    const overrides = await tx
+    const preciosVariante = await tx
       .select({
         listaPrecioId: pv.listaPrecioId,
         varianteId: pv.varianteId,
@@ -75,37 +93,18 @@ export const GET = ruta(async (req, { params }: Ctx) => {
         cantidadMinima: pv.cantidadMinima,
       })
       .from(pv)
-      .where(eq(pv.tiendaId, tienda.id));
+      .where(eq(pv.tiendaId, tiendaId));
 
-    return [prods, listas, overrides] as const;
+    return { productos, varianteIds, listasPrecios, preciosVariante };
   });
+}
 
-  return json({
-    serverTime,
-    delta: Boolean(updatedAfter),
-    tienda: {
-      id: tienda.id,
-      slug: tienda.slug,
-      nombre: tienda.nombre,
-      pais: countryConfig.code,
-      moneda: tienda.moneda,
-      locale: countryConfig.locale,
-      timeZone: countryConfig.timeZone,
-      rol,
-    },
-    metodosPago: paymentMethodsForCountry(countryConfig.code),
-    productos: productos.map((item) => ({
-      ...item,
-      precio: Number(item.precio),
-      precioVenta: Number(item.precioVenta),
-    })),
-    listasPrecios: listasPrecios.map((l) => ({
-      ...l,
-      descuentoPorcentaje: l.descuentoPorcentaje != null ? Number(l.descuentoPorcentaje) : null,
-    })),
-    preciosVariante: preciosVariante.map((o) => ({
-      ...o,
-      precio: Number(o.precio),
-    })),
-  });
+/**
+ * GET /api/app/tiendas/[slug]/catalogo?updatedAfter=<ISO>&desde=<offset>
+ * Returns delta-friendly catalog, active price lists, and country/payment config for offline SQLite storage.
+ */
+export const GET = createCatalogoGet({
+  miembroApi,
+  cargarCatalogo,
+  now: () => new Date(),
 });
