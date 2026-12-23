@@ -5,7 +5,7 @@ import { conTienda, schema, type Tx } from "@/db";
 const { productos, variantes, stockVariantes, imagenesProducto, categorias } = schema;
 
 /** Listado de productos con precio mínimo, stock total e imagen principal. */
-export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublicados?: boolean; categoriaSlug?: string; limite?: number; ids?: string[]; soloOferta?: boolean } = {}) {
+export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublicados?: boolean; categoriaSlug?: string; limite?: number; desde?: number; ids?: string[]; soloOferta?: boolean } = {}) {
   const filtros: SQL[] = [];
   if (opciones.soloPublicados) filtros.push(eq(productos.publicado, true));
   // An empty list matches nothing.
@@ -54,8 +54,9 @@ export async function listarProductos(tx: Tx, opciones: { q?: string; soloPublic
     .leftJoin(stockVariantes, eq(stockVariantes.varianteId, variantes.id))
     .where(filtros.length ? and(...filtros) : undefined)
     .groupBy(productos.id, categorias.nombre)
-    .orderBy(desc(productos.createdAt))
-    .limit(opciones.limite ?? 200);
+    .orderBy(desc(productos.createdAt), desc(productos.id))
+    .limit(opciones.limite ?? 200)
+    .offset(opciones.desde ?? 0);
 }
 
 /** Producto con variantes (y su stock), imágenes y categoría. */
