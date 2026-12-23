@@ -394,6 +394,14 @@ Local web `main` on the QA branch, orders #8-#11 placed from the storefront, iOS
 
 Released 2026-12-22: apps merged as mitienda-ios#9 (`670bbfe`) and mitienda-android#9 (`e7e9908`).
 
+Follow-up 2026-12-22: the lost `.synced` event in iOS Resumen and Inventario was reproduced by tests and fixed in `9885ccf` (merged as mitienda-ios#10, rerun by Claude 370/370). Not checked on the simulator.
+
+### Role check (Claude, 2026-12-22)
+
+QA accounts `qa-p2-dueno` / `qa-p2-cajero` (`@example.com`), new test password in `~/.mitienda-qa-accounts.json`. Cashier on both apps: Resumen without sales, Caja, Pedidos, Más; confirmed orders #13 (iOS) and #14 (Android). Warehouse (cashier role switched, then restored) on both: Resumen without sales, Inventario, Más; no cost on the Android variant detail.
+
+- [x] P4-R7 (iOS, S5): no payment methods right after sign-in because choosing a store did not download the catalog. Fixed by DeepSeek on `fix/ios-payment-methods` (`7d2aa3b`, `4843f7e`, `772e06a`); Claude reran 378/378 and 31/31 and checked on the simulator (order #15). Android unaffected.
+
 ---
 
 ## Backend gaps
