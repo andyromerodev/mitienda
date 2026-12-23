@@ -6,6 +6,8 @@ import { and, count, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, db, schema, type Tx } from "@/db";
 import { nextPosition } from "@/features/categories/domain/category";
+import { createOnce } from "@/features/products/application/create-once";
+import { parseClientId } from "@/features/products/domain/product-input";
 import { requireMiembro } from "@/lib/acceso";
 import { variantValuesForUpdate } from "@/features/store-membership/domain/cost-visibility";
 import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
@@ -75,6 +77,11 @@ async function slugLibre(tx: Tx, base: string, excluirId?: string): Promise<stri
   return `${raiz}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
+/** Images live in another table: touching the product puts the change in the incremental catalog. */
+async function marcarProductoCambiado(tx: Tx, productoId: string) {
+  await tx.update(schema.productos).set({ updatedAt: new Date() }).where(eq(schema.productos.id, productoId));
+}
+
 async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, archivos: File[], maxImagenes: number) {
   const validos = archivos.filter((a) => a && a.size > 0);
   if (validos.length === 0) return;
@@ -90,6 +97,7 @@ async function guardarImagenes(tx: Tx, tiendaId: string, productoId: string, arc
   await tx
     .insert(schema.imagenesProducto)
     .values(subidas.map(({ clave, url }, i) => ({ tiendaId, productoId, clave, url, orden: inicio + i })));
+  await marcarProductoCambiado(tx, productoId);
 }
 
 /* ----------------------------------------------------------------------------- */
@@ -105,6 +113,8 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
     const v = esquemaVariante.safeParse(leer(datos));
     if (!v.success) return { error: v.error.issues[0].message };
     const stockInicial = entero.catch(0).parse(datos.get("stockInicial") || 0);
+    const clientId = parseClientId(datos.get("clientId"));
+    if (!clientId.ok) return { error: "Identificador inválido." };
 
     // Límite del plan (se lee con la conexión de plataforma: planes no es por tienda)
     const [plan] = tienda.planId
@@ -114,65 +124,77 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
     const limites = limitesDe(tienda, plan);
 
     productoId = await conTienda(tienda.id, async (tx) => {
-      if (limites.productos != null) {
-        const [{ total }] = await tx.select({ total: count() }).from(schema.productos);
-        if (total >= limites.productos) {
-          throw new Error(
-            tienda.estado === "prueba"
-              ? `La prueba gratis permite ${limites.productos} productos. Elige un plan para agregar más.`
-              : `Tu plan ${plan?.nombre ?? ""} permite ${limites.productos} productos. Mejora tu plan para agregar más.`,
-          );
-        }
-      }
-      const [producto] = await tx
-        .insert(schema.productos)
-        .values({
-          tiendaId: tienda.id,
-          nombre: p.data.nombre,
-          slug: await slugLibre(tx, p.data.nombre),
-          descripcion: p.data.descripcion,
-          marca: p.data.marca,
-          categoriaId: await categoriaId(tx, tienda.id, p.data.categoria),
-          atributos: p.data.atributos,
-          publicado: p.data.publicado,
-          visibleEnBuscador: p.data.visibleEnBuscador,
-          mostrarPrecioPublico: p.data.mostrarPrecioPublico,
-          mostrarStockPublico: p.data.mostrarStockPublico,
-          promo: p.data.promo,
-          ofertaHasta: p.data.ofertaHasta,
-        })
-        .returning({ id: schema.productos.id });
+      return createOnce({
+        clientId: clientId.id,
+        exists: async (id) => {
+          const [row] = await tx.select({ id: schema.productos.id }).from(schema.productos).where(eq(schema.productos.id, id));
+          return row != null;
+        },
+        insert: async (id) => {
+          if (limites.productos != null) {
+            const [{ total }] = await tx.select({ total: count() }).from(schema.productos);
+            if (total >= limites.productos) {
+              throw new Error(
+                tienda.estado === "prueba"
+                  ? `La prueba gratis permite ${limites.productos} productos. Elige un plan para agregar más.`
+                  : `Tu plan ${plan?.nombre ?? ""} permite ${limites.productos} productos. Mejora tu plan para agregar más.`,
+              );
+            }
+          }
+          const [producto] = await tx
+            .insert(schema.productos)
+            .values({
+              id: id ?? undefined,
+              tiendaId: tienda.id,
+              nombre: p.data.nombre,
+              slug: await slugLibre(tx, p.data.nombre),
+              descripcion: p.data.descripcion,
+              marca: p.data.marca,
+              categoriaId: await categoriaId(tx, tienda.id, p.data.categoria),
+              atributos: p.data.atributos,
+              publicado: p.data.publicado,
+              visibleEnBuscador: p.data.visibleEnBuscador,
+              mostrarPrecioPublico: p.data.mostrarPrecioPublico,
+              mostrarStockPublico: p.data.mostrarStockPublico,
+              promo: p.data.promo,
+              ofertaHasta: p.data.ofertaHasta,
+            })
+            .onConflictDoNothing({ target: schema.productos.id })
+            .returning({ id: schema.productos.id });
+          if (!producto) return null;
 
-      const [variante] = await tx
-        .insert(schema.variantes)
-        .values({
-          tiendaId: tienda.id,
-          productoId: producto.id,
-          nombre: v.data.nombreVariante ?? "Única",
-          sku: v.data.sku,
-          codigoBarras: v.data.codigoBarras,
-          precio: String(v.data.precio),
-          precioOferta: v.data.precioOferta != null ? String(v.data.precioOferta) : null,
-          costo: v.data.costo != null ? String(v.data.costo) : null,
-          stockMinimo: v.data.stockMinimo,
-          atributos: v.data.atributosVariante,
-        })
-        .returning({ id: schema.variantes.id });
+          const [variante] = await tx
+            .insert(schema.variantes)
+            .values({
+              tiendaId: tienda.id,
+              productoId: producto.id,
+              nombre: v.data.nombreVariante ?? "Única",
+              sku: v.data.sku,
+              codigoBarras: v.data.codigoBarras,
+              precio: String(v.data.precio),
+              precioOferta: v.data.precioOferta != null ? String(v.data.precioOferta) : null,
+              costo: v.data.costo != null ? String(v.data.costo) : null,
+              stockMinimo: v.data.stockMinimo,
+              atributos: v.data.atributosVariante,
+            })
+            .returning({ id: schema.variantes.id });
 
-      if (stockInicial > 0) {
-        await tx.insert(schema.movimientosInventario).values({
-          tiendaId: tienda.id,
-          varianteId: variante.id,
-          tipo: "entrada",
-          cantidad: stockInicial,
-          costoUnitario: v.data.costo != null ? String(v.data.costo) : null,
-          nota: "Stock inicial",
-          usuarioId: usuario.id,
-        });
-      }
+          if (stockInicial > 0) {
+            await tx.insert(schema.movimientosInventario).values({
+              tiendaId: tienda.id,
+              varianteId: variante.id,
+              tipo: "entrada",
+              cantidad: stockInicial,
+              costoUnitario: v.data.costo != null ? String(v.data.costo) : null,
+              nota: "Stock inicial",
+              usuarioId: usuario.id,
+            });
+          }
 
-      await guardarImagenes(tx, tienda.id, producto.id, datos.getAll("imagenes") as File[], limites.imagenesPorProducto);
-      return producto.id;
+          await guardarImagenes(tx, tienda.id, producto.id, datos.getAll("imagenes") as File[], limites.imagenesPorProducto);
+          return producto.id;
+        },
+      });
     });
   } catch (e) {
     if (esErrorDeNext(e)) throw e;
@@ -255,6 +277,8 @@ export async function guardarVariante(slug: string, productoId: string, variante
       activa: datos.getAll("activa").length === 0 || datos.getAll("activa").includes("on"),
     };
     const valoresActualizar = variantValuesForUpdate(rol, valores);
+    const clientId = parseClientId(varianteId ? null : datos.get("clientId"));
+    if (!clientId.ok) return { error: "Identificador inválido." };
     await conTienda(tienda.id, async (tx) => {
       if (varianteId) {
         await tx
@@ -262,10 +286,27 @@ export async function guardarVariante(slug: string, productoId: string, variante
           .set(valoresActualizar)
           .where(and(eq(schema.variantes.id, varianteId), eq(schema.variantes.productoId, productoId)));
       } else {
-        const { variantesPorProducto } = limitesDe(tienda);
-        const [{ total }] = await tx.select({ total: count() }).from(schema.variantes).where(eq(schema.variantes.productoId, productoId));
-        if (total >= variantesPorProducto) throw new Error(`Máximo ${variantesPorProducto} variantes por producto en tu plan.`);
-        await tx.insert(schema.variantes).values({ ...valores, tiendaId: tienda.id, productoId });
+        await createOnce({
+          clientId: clientId.id,
+          exists: async (id) => {
+            const [row] = await tx
+              .select({ id: schema.variantes.id })
+              .from(schema.variantes)
+              .where(and(eq(schema.variantes.id, id), eq(schema.variantes.productoId, productoId)));
+            return row != null;
+          },
+          insert: async (id) => {
+            const { variantesPorProducto } = limitesDe(tienda);
+            const [{ total }] = await tx.select({ total: count() }).from(schema.variantes).where(eq(schema.variantes.productoId, productoId));
+            if (total >= variantesPorProducto) throw new Error(`Máximo ${variantesPorProducto} variantes por producto en tu plan.`);
+            const [row] = await tx
+              .insert(schema.variantes)
+              .values({ ...valores, id: id ?? undefined, tiendaId: tienda.id, productoId })
+              .onConflictDoNothing({ target: schema.variantes.id })
+              .returning({ id: schema.variantes.id });
+            return row?.id ?? null;
+          },
+        });
       }
     });
   } catch (e) {
@@ -305,6 +346,7 @@ export async function borrarImagen(slug: string, productoId: string, imagenId: s
         .delete(schema.imagenesProducto)
         .where(and(eq(schema.imagenesProducto.id, imagenId), eq(schema.imagenesProducto.productoId, productoId)))
         .returning({ clave: schema.imagenesProducto.clave });
+      if (img) await marcarProductoCambiado(tx, productoId);
       return img?.clave;
     });
     if (clave) await borrarObjeto(BUCKET_PRODUCTOS(), clave);
