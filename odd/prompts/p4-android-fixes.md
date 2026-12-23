@@ -1,0 +1,7 @@
+Review fix for P4-T3 (Android Pedidos), from Claude. Repo /Users/andy/Documents/mitienda-android, branch feat/store-app-p4. Read /Users/andy/Documents/mitienda/odd/implementer-guide.md and the "P4 · Pedidos" section of /Users/andy/Documents/mitienda/odd/tasks/store-app.md first. Same rules as before: test first (see the test fail), MVI, no new dependencies, no .env, no production calls, no push, no PR, do not edit anything under odd/, conventional commit without AI attribution. Do not touch the iOS repo or simulator: another agent is working there.
+
+P4-R3. `OrdersDetailRoute` obtains `OrdersDetailViewModel` keyed by account, store and order id from the Activity's ViewModelStore, so reopening an order reuses the old view model. `initialOrder` is then ignored and the screen shows the old data: for example an order confirmed or cancelled elsewhere (web, another phone), already shown in its new segment, still opens as pending with "Confirmar pago" and "Anular". Reopening a detail must show the order as the list currently has it, without leftover sheets, dialogs, error or selected payment method. A confirm or cancel still in flight must stay in flight (buttons disabled), so it cannot be sent twice. Cover both cases with tests.
+
+Also check the same reopen path for the pending effects channel (a message from a previous visit must not pop up on another order) and fix it if it does.
+
+Run `./gradlew testDebugUnitTest :app:assembleDebug :app-negocio:assembleDebug` at the end. Report in Spanish with real counts.
