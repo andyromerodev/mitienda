@@ -352,8 +352,8 @@ Orders are `ventas` with `canal` `web` or `whatsapp` and `estado = 'pendiente'`.
 ### Tasks
 
 - [x] P4-T1 (web) — P4-S1 to P4-S3, test first (roles, states, counter sale rejected, 409 on repeat, stock discounted once). Own branch and PR; merged and deployed before the apps ship.
-- [ ] P4-T2 (iOS) — Orders feature (domain, ports, remote data source, Stores, views) with tests, P4-S4 to P4-S6.
-- [ ] P4-T3 (Android) — Same, matching iOS.
+- [x] P4-T2 (iOS) — Orders feature (domain, ports, remote data source, Stores, views) with tests, P4-S4 to P4-S6.
+- [x] P4-T3 (Android) — Same, matching iOS.
 
 ### Verification
 
@@ -365,7 +365,34 @@ Orders are `ventas` with `canal` `web` or `whatsapp` and `estado = 'pendiente'`.
 
 - [x] P4-R1: `isOrderId` accepts malformed ids, which would end in a 500. Fixed in `e43ec3e`; rerun by Claude 273/273.
 - [x] P4-R2: any `frenarRafagas` error becomes a 429 with its raw message. Fixed in `e43ec3e`; rerun by Claude 273/273.
+- Released 2026-12-22: merged in mitienda#21 (`5cf0ef3`), Worker version `70255ece`; the three routes answer 401 without a session in production.
 - Note: with an expired plan the web panel no longer confirms or cancels (P4-S3, same rules as the app).
+
+### Review of P4-T3 (Claude, 2026-12-22)
+
+`7b67c8c`..`6c78769` on `feat/store-app-p4` (Android). Rerun by Claude: 406/406 and both debug APKs; no new dependencies. Manual verification pending.
+
+- [x] P4-R3 (Android, S5): reopening an order reused its view model and showed stale data. Fixed in `ce1797a`; rerun by Claude 411/411.
+
+### Review of P4-T2 (Claude, 2026-12-22)
+
+`29ed268`..`a22b83a` on `feat/store-app-p4` (iOS). Rerun by Claude: `MiTienda` 31/31; `MiTiendaNegocio` failed once after 220 tests with no failing test named, then passed 361/361 ten times. No new dependencies. Manual verification pending.
+
+- [x] P4-R4 (iOS, S5): a connection lost after sending closes the detail without any message. Fixed in `966e873`; rerun by Claude 364/364.
+- [x] P4-R5 (iOS, S5/S6): the buttons stay disabled until the catalog sync ends. Fixed in `60aea55`; rerun by Claude 364/364.
+
+### Manual verification of P4 (Claude, 2026-12-22)
+
+Local web `main` on the QA branch, orders #8-#11 placed from the storefront, iOS `60aea55` (simulator) and Android `ce1797a` (emulator).
+
+- Both: list, badge, detail; confirm moves the order to Confirmados, read only, stock drops by 1; cancel moves it to Anulados, read only, stock unchanged; offline shows the S5 message and changes nothing.
+- Android: Resumen updates without pulling (431 to 443); Llamar and WhatsApp open the dialer and the browser; after confirming it stays on the detail (iOS returns to the list); offline, the method sheet and cancel dialog still open and the message appears on submit.
+- iOS: offline tested only as a lost connection (proxy down), not with the network off. Call and WhatsApp screenshots from the cut-off run not reviewed.
+- Not run: cashier and warehouse roles, pull to refresh per segment, iOS background and return.
+
+- [x] P4-R6 (iOS, S6): after confirming, Resumen kept the old figures until pulled (S/ 419.00, then 431.00). Probable cause, from the code: `SummaryView` `.task { observeOrders() }` is cancelled while the order detail is pushed, so `.orderTransitioned` is lost. Fixed in `c99683e` (cause reproduced by test); rerun by Claude 366/366. Checked on the simulator with order #12: Resumen went from S/ 443.00 to 455.00 without pulling. Reported by the implementer, not verified: `SummaryView.observeOutbox` and `InventoryView.observeOutbox` can lose `.synced` the same way.
+
+Released 2026-12-22: apps merged as mitienda-ios#9 (`670bbfe`) and mitienda-android#9 (`e7e9908`).
 
 ---
 
