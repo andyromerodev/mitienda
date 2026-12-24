@@ -234,12 +234,31 @@ describe("store-membership application: app API GET handlers", () => {
       ],
     };
 
+    for (const [pais, timeZone] of [["PE", "America/Lima"], ["CU", "America/Havana"]]) {
+      it(`loads the summary in the store's time zone (${pais})`, async () => {
+        let received: string | undefined;
+        const handler = createResumenGet({
+          miembroApi: async () => ({ ...memberContext("dueno"), tienda: { id: TIENDA_ID, moneda: "USD", pais } }),
+          cargarResumen: async (_tiendaId, zone) => {
+            received = zone;
+            return data;
+          },
+        });
+
+        await handler(new Request(`https://example.test/api/app/tiendas/${SLUG}/resumen`), {
+          params: Promise.resolve({ slug: SLUG }),
+        });
+
+        assert.equal(received, timeZone);
+      });
+    }
+
     for (const rol of roles) {
       it(`includes ventasSemana only for roles with financial access (${rol})`, async () => {
         const handler = createResumenGet({
           miembroApi: async (req, slug) => {
             assert.equal(slug, SLUG);
-            return { ...memberContext(rol), tienda: { id: TIENDA_ID, moneda: "USD" } };
+            return { ...memberContext(rol), tienda: { id: TIENDA_ID, moneda: "USD", pais: "PE" } };
           },
           cargarResumen: async (tiendaId) => {
             assert.equal(tiendaId, TIENDA_ID);
