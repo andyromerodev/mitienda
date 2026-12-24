@@ -99,7 +99,7 @@ Solo al crear: `stockInicial` (entero ≥0), `clientId` (ver S1).
 | T5 | Android: consulta | igual que T2 | Android | hecha (mitienda-android#11) |
 | T6 | Android: crear y editar | igual que T3 | Android | hecha (mitienda-android#12) |
 | T7 | Android: fotos | igual que T4 | Android | hecha (mitienda-android#13) |
-| T8 | Prueba manual en QA, ambas apps, por rol | todas | — | hecha, con 2 fallos abiertos (L9) |
+| T8 | Prueba manual en QA, ambas apps, por rol | todas | — | hecha, con 2 fallos abiertos (L10) |
 
 T1 debe estar fusionada **y desplegada** (decisión del dueño) antes de que las apps publicadas usen lo nuevo; para probar en local basta la rama.
 
@@ -149,7 +149,8 @@ Según `odd/implementer-guide.md` ("Reporting"): commits, especificaciones cubie
 - L6 (2026-12-24): T3 implementada en iOS por Claude. Las fotos al crear (S8) quedan en T4.
 - L7 (2026-12-24): T4 implementada en iOS por Claude. La QA de fotos se hizo con un S3 falso en local (variables `S3_*` del proceso) para no escribir en el almacenamiento real.
 - L8 (2026-12-24): T5 implementada en Android por Claude. En el emulador contra QA, con la cuenta de dueño, se probó: lista, búsqueda y detalle. Quedan para T8: otros roles, sin conexión, paginación y productos con fotos.
-- L9 (2026-12-24): T8 probada por Claude contra QA (Android en emulador, iOS en simulador iPhone 16; fotos con S3 falso).
+- L9 (2026-12-24): T6 y T7 implementadas en Android por Claude, con commits locales (`f5a8f3a`, `7fcdf5e`). 441 pruebas de depuración sin fallos. En el emulador contra QA con la cuenta de dueño y S3 falso se probó: crear, editar, agregar y desactivar variante, descartar, eliminar, alta con foto, cámara y borrar foto. Quedan para T8: otros roles, sin conexión, reintento de fotos en el dispositivo y categorías.
+- L10 (2026-12-24): T8 probada por Claude contra QA (Android en emulador, iOS en simulador iPhone 16; fotos con S3 falso).
   - Pasan en ambas: pasos 3, 4 (SKU repetido, plan vencido, límite del plan), 5 (respuesta perdida y reintento: un solo producto), 6 (empleado y almacén sin costo ni `Eliminar`, el costo se conserva; cajero sin Inventario) y 7 sin ventas.
   - Pasos 1 y 2: Android pasa (en Variantes no se comprobó el producto nuevo). En iOS se comprobó Productos y Caja con 2 fotos y la edición del nombre; no se comprobó la tienda pública ni Variantes, ni se cambió el precio.
   - Fallo 1 (paso 7, web, Android e iOS): eliminar un producto con ventas muestra "Algo salió mal." y no ofrece despublicar. `mensajeDeError` oculta el error de clave foránea y la expresión de `eliminarProducto` ya no coincide.
