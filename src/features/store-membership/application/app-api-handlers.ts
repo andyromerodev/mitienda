@@ -1,4 +1,5 @@
 import { ErrorApi, json, ruta } from "@/lib/api-app-response";
+import { isUuid } from "@/features/products/domain/product-input";
 import { canViewFinancials, type StoreRole } from "@/lib/rbac";
 import {
   projectVariantMovements,
@@ -7,8 +8,6 @@ import {
   type VariantStock,
 } from "../domain/cost-visibility";
 import { permissionsForRole } from "../domain/member-permissions";
-
-const UUID = /^[0-9a-f-]{36}$/i;
 
 export type MemberStoreRow = {
   tienda: {
@@ -62,7 +61,7 @@ export function createProductoGet<TProducto extends { variantes: Array<{ costo?:
     async (req: Request, { params }: { params: Promise<{ slug: string; id: string }> }) => {
       const { slug, id } = await params;
       const { tienda, rol } = await deps.miembroApi(req, slug);
-      if (!UUID.test(id)) throw new ErrorApi(404, "Producto no encontrado.");
+      if (!isUuid(id)) throw new ErrorApi(404, "Producto no encontrado.");
       const producto = await deps.obtenerProducto(tienda.id, id);
       if (!producto) throw new ErrorApi(404, "Producto no encontrado.");
       return json({
@@ -88,7 +87,7 @@ export function createVariantMovementsGet(deps: VariantMovementsGetDeps) {
     async (req: Request, { params }: { params: Promise<{ slug: string; id: string }> }) => {
       const { slug, id } = await params;
       const { tienda, rol } = await deps.miembroApi(req, slug);
-      if (!UUID.test(id)) throw new ErrorApi(404, "Variante no encontrada.");
+      if (!isUuid(id)) throw new ErrorApi(404, "Variante no encontrada.");
       const datos = await deps.cargarMovimientos(tienda.id, id);
       if (!datos) throw new ErrorApi(404, "Variante no encontrada.");
       return json(projectVariantMovements(rol, datos.variante, datos.movimientos));
