@@ -73,3 +73,4 @@ Commits, specs cubiertas, número real de tests, qué no se ejecutó y desviacio
 - L4 (T2): Worker comprimido 2997.78 KiB antes y 2999.37 KiB después (límite 3072 KiB).
 - L5 (T4): Android en `feat/store-app-reports-t4` (4471985); 388 pruebas unitarias sin fallos.
 - L6 (T3): iOS en `feat/store-app-reports-t3` (660048e); 434 pruebas sin fallos. No se ejecutó la fase roja en iOS.
+- L7 (T5, parcial): iOS contra QA: el dueño ve Reportes y el cajero no; totales iguales a la web (S/ 499.00, S/ 173.00, 13 ventas); sin conexión muestra lo guardado con la hora. Pendiente: venta nueva tras actualizar y tienda sin ventas en iOS; toda la verificación en Android (no había emulador).
