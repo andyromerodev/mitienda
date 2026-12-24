@@ -96,9 +96,9 @@ Solo al crear: `stockInicial` (entero ≥0), `clientId` (ver S1).
 | T2 | iOS: consulta (red, lista, detalle) | S5–S7, S16, S17 | iOS | hecha (mitienda-ios#13) |
 | T3 | iOS: crear y editar producto y variantes | S8, S9, S11–S15, F1–F4 | iOS | hecha (mitienda-ios#14) |
 | T4 | iOS: fotos | S8–S10 | iOS | hecha (mitienda-ios#15) |
-| T5 | Android: consulta | igual que T2 | Android | hecha, sin PR (rama `feat/store-app-products-t5`) |
-| T6 | Android: crear y editar | igual que T3 | Android | pendiente |
-| T7 | Android: fotos | igual que T4 | Android | pendiente |
+| T5 | Android: consulta | igual que T2 | Android | hecha (mitienda-android#11) |
+| T6 | Android: crear y editar | igual que T3 | Android | hecha, sin PR (rama `feat/store-app-products-t6`) |
+| T7 | Android: fotos | igual que T4 | Android | hecha, sin PR (rama `feat/store-app-products-t7`, sobre T6) |
 | T8 | Prueba manual en QA, ambas apps, por rol | todas | — | pendiente |
 
 T1 debe estar fusionada **y desplegada** (decisión del dueño) antes de que las apps publicadas usen lo nuevo; para probar en local basta la rama.
@@ -149,3 +149,4 @@ Según `odd/implementer-guide.md` ("Reporting"): commits, especificaciones cubie
 - L6 (2026-12-24): T3 implementada en iOS por Claude. Las fotos al crear (S8) quedan en T4.
 - L7 (2026-12-24): T4 implementada en iOS por Claude. La QA de fotos se hizo con un S3 falso en local (variables `S3_*` del proceso) para no escribir en el almacenamiento real.
 - L8 (2026-12-24): T5 implementada en Android por Claude. En el emulador contra QA, con la cuenta de dueño, se probó: lista, búsqueda y detalle. Quedan para T8: otros roles, sin conexión, paginación y productos con fotos.
+- L9 (2026-12-24): T6 y T7 implementadas en Android por Claude, con commits locales (`f5a8f3a`, `7fcdf5e`). 441 pruebas de depuración sin fallos. En el emulador contra QA con la cuenta de dueño y S3 falso se probó: crear, editar, agregar y desactivar variante, descartar, eliminar, alta con foto, cámara y borrar foto. Quedan para T8: otros roles, sin conexión, reintento de fotos en el dispositivo y categorías.
