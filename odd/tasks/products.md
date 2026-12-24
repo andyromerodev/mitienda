@@ -93,8 +93,8 @@ Solo al crear: `stockInicial` (entero ≥0), `clientId` (ver S1).
 | Id | Tarea | Especificaciones | Repo | Estado |
 |---|---|---|---|---|
 | T1 | Ajustes de la API: sin duplicados, imágenes en el catálogo, ids inválidos, paginación | S1–S4 | web | hecha (mitienda#26, desplegada) |
-| T2 | iOS: consulta (red, lista, detalle) | S5–S7, S16, S17 | iOS | hecha, en revisión (rama `feat/store-app-products-t2`) |
-| T3 | iOS: crear y editar producto y variantes | S8, S9, S11–S15, F1–F4 | iOS | pendiente |
+| T2 | iOS: consulta (red, lista, detalle) | S5–S7, S16, S17 | iOS | hecha (mitienda-ios#13) |
+| T3 | iOS: crear y editar producto y variantes | S8, S9, S11–S15, F1–F4 | iOS | hecha, en revisión (rama `feat/store-app-products-t3`) |
 | T4 | iOS: fotos | S8–S10 | iOS | pendiente |
 | T5 | Android: consulta | igual que T2 | Android | pendiente |
 | T6 | Android: crear y editar | igual que T3 | Android | pendiente |
@@ -146,3 +146,4 @@ Según `odd/implementer-guide.md` ("Reporting"): commits, especificaciones cubie
 - L3 (2026-12-23, dueño): "los planes los quiero en español".
 - L4 (2026-12-23, dueño): "Sí, apruebo las seis" (A1–A6).
 - L5 (2026-12-23): T2 implementada en iOS por Claude. Las acciones de S7 (editar, agregar variante, fotos, eliminar) y los verbos PATCH/DELETE/multipart pasan a T3 y T4.
+- L6 (2026-12-24): T3 implementada en iOS por Claude. Las fotos al crear (S8) quedan en T4.
