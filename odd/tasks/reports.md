@@ -45,7 +45,7 @@ Objetivo: que el dueño vea en Android y iOS el mismo reporte de ventas que ya t
 | T2 | Web | Feature `src/features/reports` y ruta `GET …/reportes`. | S1–S3 | hecha |
 | T3 | iOS | `Features/Reports` (Domain, Data, UI) y entrada en "Más". | S5–S8 | hecha |
 | T4 | Android | `features/reports` (domain, data, presentation) y entrada en "Más". | S5–S8 | hecha |
-| T5 | Todas | Verificación manual. | S1–S8 | pendiente |
+| T5 | Todas | Verificación manual. | S1–S8 | parcial |
 
 ### Notas por tarea
 
@@ -74,3 +74,4 @@ Commits, specs cubiertas, número real de tests, qué no se ejecutó y desviacio
 - L5 (T4): Android en `feat/store-app-reports-t4` (4471985); 388 pruebas unitarias sin fallos.
 - L6 (T3): iOS en `feat/store-app-reports-t3` (660048e); 434 pruebas sin fallos. No se ejecutó la fase roja en iOS.
 - L7 (T5, parcial): iOS contra QA: el dueño ve Reportes y el cajero no; totales iguales a la web (S/ 499.00, S/ 173.00, 13 ventas); sin conexión muestra lo guardado con la hora. Pendiente: venta nueva tras actualizar y tienda sin ventas en iOS; toda la verificación en Android (no había emulador).
+- L8 (T5): Android contra QA: el dueño ve Reportes y el cajero no; totales iguales; sin conexión muestra lo guardado; una venta de S/ 12.00 aparece al actualizar (S/ 511.00, 14 ventas). Se corrigió que al reabrir no recargaba (82e7480; 390 pruebas sin fallos). Pendiente: tienda sin ventas (ambas apps) y venta nueva en iOS.
