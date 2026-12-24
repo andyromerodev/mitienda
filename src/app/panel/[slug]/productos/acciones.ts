@@ -8,6 +8,7 @@ import { conTienda, db, schema, type Tx } from "@/db";
 import { nextPosition } from "@/features/categories/domain/category";
 import { createOnce } from "@/features/products/application/create-once";
 import { parseClientId } from "@/features/products/domain/product-input";
+import { productDeletionError } from "@/features/products/infrastructure/product-deletion-error";
 import { requireMiembro } from "@/lib/acceso";
 import { variantValuesForUpdate } from "@/features/store-membership/domain/cost-visibility";
 import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
@@ -248,8 +249,7 @@ export async function eliminarProducto(slug: string, productoId: string, _: Esta
     await Promise.allSettled(claves.map((c) => borrarObjeto(BUCKET_PRODUCTOS(), c)));
   } catch (e) {
     if (esErrorDeNext(e)) throw e;
-    const msg = mensajeDeError(e);
-    return { error: /foreign key|violates/i.test(msg) ? "Este producto tiene ventas registradas. Despublícalo en lugar de borrarlo." : msg };
+    return { error: productDeletionError(e) };
   }
   revalidatePath(`/panel/${slug}/productos`);
   redirect(`/panel/${slug}/productos`);
