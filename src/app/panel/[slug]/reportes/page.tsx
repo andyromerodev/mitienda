@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Info } from "lucide-react";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
 import { PERIODOS, esPeriodo, reporteVentas, type Periodo } from "@/lib/reportes";
 import { formatoMoneda, cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,7 @@ export default async function Reportes({ params, searchParams }: PageProps<"/pan
   const { tienda } = await requireMiembro(slug, ["dueno"]);
   const { periodo: p } = await searchParams;
   const periodo: Periodo = esPeriodo(p) ? p : "dia";
-  const { serie, totales, masVendidos, unidadesSinCosto } = await reporteVentas(tienda.id, periodo);
+  const { serie, totales, masVendidos, unidadesSinCosto } = await reporteVentas(tienda.id, periodo, getCountryConfig(tienda.pais).timeZone);
   const m = tienda.moneda;
   const margen = totales.ventas > 0 ? Math.round((totales.ganancia / totales.ventas) * 100) : 0;
   const maxUnidades = Math.max(...masVendidos.map((x) => x.unidades), 1);

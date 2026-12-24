@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
 import { canAccessInventory, canManageCatalog } from "@/lib/rbac";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { urlTienda } from "@/lib/dominio";
@@ -16,6 +17,7 @@ export default async function Resumen({ params }: PageProps<"/panel/[slug]">) {
   const esDueno = rol === "dueno";
   const puedeCatalogo = canManageCatalog(rol);
   const puedeInventario = canAccessInventory(rol);
+  const { timeZone } = getCountryConfig(tienda.pais);
 
   // Los tres números en una sola consulta (un viaje a la base en vez de tres).
   const { productos, stockBajo, movimientosHoy, ventasSemana, bajos } = await conTienda(tienda.id, async (tx) => {
@@ -25,10 +27,10 @@ export default async function Resumen({ params }: PageProps<"/panel/[slug]">) {
         (select count(*) from ${schema.variantes} v join ${schema.stockVariantes} s on s.variante_id = v.id
           where v.activa and s.stock <= v.stock_minimo)::int as "stockBajo",
         (select count(*) from ${schema.movimientosInventario}
-          where created_at >= date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima')::int as "movimientosHoy",
+          where created_at >= date_trunc('day', now() at time zone ${timeZone}) at time zone ${timeZone})::int as "movimientosHoy",
         (select coalesce(sum(total), 0) from ${schema.ventas}
           where estado = 'pagada'
-            and created_at >= (date_trunc('day', now() at time zone 'America/Lima') - interval '6 days') at time zone 'America/Lima')::float8 as "ventasSemana"
+            and created_at >= (date_trunc('day', now() at time zone ${timeZone}) - interval '6 days') at time zone ${timeZone})::float8 as "ventasSemana"
     `);
     // Alerta de stock bajo: las 5 variantes más cerca de agotarse (umbral = stock mínimo de cada una).
     const bajos = await tx

@@ -5,7 +5,7 @@ import { createResumenGet, type ResumenData } from "@/features/store-membership/
 
 const { variantes: v, productos: p, stockVariantes: s } = schema;
 
-async function cargarResumen(tiendaId: string): Promise<ResumenData> {
+async function cargarResumen(tiendaId: string, timeZone: string): Promise<ResumenData> {
   return conTienda(tiendaId, async (tx) => {
     const { rows } = await tx.execute<{ productos: number; stockBajo: number; movimientosHoy: number; ventasSemana: number }>(sql`
       select
@@ -13,10 +13,10 @@ async function cargarResumen(tiendaId: string): Promise<ResumenData> {
         (select count(*) from ${schema.variantes} v join ${schema.stockVariantes} s on s.variante_id = v.id
           where v.activa and s.stock <= v.stock_minimo)::int as "stockBajo",
         (select count(*) from ${schema.movimientosInventario}
-          where created_at >= date_trunc('day', now() at time zone 'America/Lima') at time zone 'America/Lima')::int as "movimientosHoy",
+          where created_at >= date_trunc('day', now() at time zone ${timeZone}) at time zone ${timeZone})::int as "movimientosHoy",
         (select coalesce(sum(total), 0) from ${schema.ventas}
           where estado = 'pagada'
-            and created_at >= (date_trunc('day', now() at time zone 'America/Lima') - interval '6 days') at time zone 'America/Lima')::float8 as "ventasSemana"
+            and created_at >= (date_trunc('day', now() at time zone ${timeZone}) - interval '6 days') at time zone ${timeZone})::float8 as "ventasSemana"
     `);
     const bajos = await tx
       .select({ productoId: p.id, varianteId: v.id, producto: p.nombre, variante: v.nombre, stock: s.stock, minimo: v.stockMinimo })

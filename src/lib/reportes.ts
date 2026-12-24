@@ -4,7 +4,7 @@ import { conTienda } from "@/db";
 
 /**
  * Reportes del panel. Solo cuentan ventas con estado 'pagada'.
- * Las fechas se agrupan en hora de Lima (las semanas empiezan el lunes).
+ * Las fechas se agrupan en la zona horaria de la tienda (las semanas empiezan el lunes).
  * Ventas = ventas.total (neto cobrado). Ganancia = precio de venta - costo - descuento. El costo sale de venta_items.costo_unitario
  * (costo guardado al vender) o, si no existe, del costo actual de la variante.
  * Si un item no tiene ningún costo, no suma a la ganancia y se avisa en pantalla.
@@ -22,7 +22,7 @@ export function esPeriodo(valor: unknown): valor is Periodo {
 }
 
 export type PuntoVentas = {
-  /** Inicio del día, semana o mes en hora de Lima, "YYYY-MM-DD". */
+  /** Inicio del día, semana o mes en la zona horaria de la tienda, "YYYY-MM-DD". */
   inicio: string;
   ventas: number;
   ganancia: number;
@@ -44,7 +44,7 @@ export type Reporte = {
   unidadesSinCosto: number;
 };
 
-export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise<Reporte> {
+export async function reporteVentas(tiendaId: string, periodo: Periodo, timeZone: string): Promise<Reporte> {
   const { unidad, cantidad } = PERIODOS[periodo];
   // `unidad` viene de PERIODOS (no del usuario), así que es seguro meterla tal cual.
   const u = sql.raw(`'${unidad}'`);
@@ -56,10 +56,10 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
     // to_jsonb(vi)->>'costo_unitario' funciona exista o no esa columna todavía.
     const itemsDelRango = sql`
       with rango as (
-        select date_trunc(${u}, now() at time zone 'America/Lima') - ${atras} * ${paso} as desde_local
+        select date_trunc(${u}, now() at time zone ${timeZone}) - ${atras} * ${paso} as desde_local
       ),
       items as (
-        select date_trunc(${u}, ve.created_at at time zone 'America/Lima') as inicio,
+        select date_trunc(${u}, ve.created_at at time zone ${timeZone}) as inicio,
                ve.id as venta_id,
                va.producto_id,
                vi.cantidad,
@@ -69,7 +69,7 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
           join venta_items vi on vi.venta_id = ve.id
           join variantes va on va.id = vi.variante_id
          where ve.estado = 'pagada'
-           and ve.created_at >= ((select desde_local from rango) at time zone 'America/Lima')
+           and ve.created_at >= ((select desde_local from rango) at time zone ${timeZone})
       )`;
 
     const { rows: serie } = await tx.execute<PuntoVentas & { sinCosto: number }>(sql`
@@ -80,7 +80,7 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
       -- Ingresos = ventas.total (neto cobrado, ya con descuento si hubo cupón).
       -- Ganancia = margen de los items con costo - descuento de la venta.
       por_venta as (
-        select date_trunc(${u}, ve.created_at at time zone 'America/Lima') as inicio,
+        select date_trunc(${u}, ve.created_at at time zone ${timeZone}) as inicio,
                ve.id,
                ve.total,
                coalesce((to_jsonb(ve)->>'descuento')::numeric, 0) as descuento,
@@ -88,7 +88,7 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
                (select coalesce(sum(i.cantidad), 0) from items i where i.venta_id = ve.id and i.costo is null) as sin_costo
           from ventas ve
          where ve.estado = 'pagada'
-           and ve.created_at >= ((select desde_local from rango) at time zone 'America/Lima')
+           and ve.created_at >= ((select desde_local from rango) at time zone ${timeZone})
       )
       select to_char(c.inicio, 'YYYY-MM-DD') as "inicio",
              coalesce(sum(v.total), 0)::float8 as "ventas",
@@ -116,7 +116,7 @@ export async function reporteVentas(tiendaId: string, periodo: Periodo): Promise
       select coalesce(sum(monto), 0)::float8 as gastos
         from gastos_operativos
        where tienda_id = ${tiendaId}
-         and fecha >= (date_trunc(${u}, now() at time zone 'America/Lima') - ${atras} * ${paso})::date
+         and fecha >= (date_trunc(${u}, now() at time zone ${timeZone}) - ${atras} * ${paso})::date
     `);
     const gastos = gastoFila?.gastos ?? 0;
 

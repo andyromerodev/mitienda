@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import { ErrorApi, json, ruta } from "@/lib/api-app-response";
 import { isUuid } from "@/features/products/domain/product-input";
 import { canViewFinancials, type StoreRole } from "@/lib/rbac";
@@ -111,8 +112,8 @@ export type ResumenData = {
 };
 
 export type ResumenGetDeps = {
-  miembroApi: (req: Request, slug: string) => Promise<{ tienda: { id: string; moneda: string }; rol: StoreRole }>;
-  cargarResumen: (tiendaId: string) => Promise<ResumenData>;
+  miembroApi: (req: Request, slug: string) => Promise<{ tienda: { id: string; moneda: string; pais: string }; rol: StoreRole }>;
+  cargarResumen: (tiendaId: string, timeZone: string) => Promise<ResumenData>;
 };
 
 /** GET /api/app/tiendas/[slug]/resumen → los mismos números que el resumen del panel web. */
@@ -121,7 +122,7 @@ export function createResumenGet(deps: ResumenGetDeps) {
     async (req: Request, { params }: { params: Promise<{ slug: string }> }) => {
       const { slug } = await params;
       const { tienda, rol } = await deps.miembroApi(req, slug);
-      const datos = await deps.cargarResumen(tienda.id);
+      const datos = await deps.cargarResumen(tienda.id, getCountryConfig(tienda.pais).timeZone);
       const { ventasSemana, ...resto } = datos;
       return json({ ...resto, ...(canViewFinancials(rol) ? { ventasSemana } : {}), moneda: tienda.moneda });
     },
