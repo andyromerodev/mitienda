@@ -95,8 +95,8 @@ Solo al crear: `stockInicial` (entero ≥0), `clientId` (ver S1).
 | T1 | Ajustes de la API: sin duplicados, imágenes en el catálogo, ids inválidos, paginación | S1–S4 | web | hecha (mitienda#26, desplegada) |
 | T2 | iOS: consulta (red, lista, detalle) | S5–S7, S16, S17 | iOS | hecha (mitienda-ios#13) |
 | T3 | iOS: crear y editar producto y variantes | S8, S9, S11–S15, F1–F4 | iOS | hecha (mitienda-ios#14) |
-| T4 | iOS: fotos | S8–S10 | iOS | hecha, en revisión (rama `feat/store-app-products-t4`) |
-| T5 | Android: consulta | igual que T2 | Android | pendiente |
+| T4 | iOS: fotos | S8–S10 | iOS | hecha (mitienda-ios#15) |
+| T5 | Android: consulta | igual que T2 | Android | hecha, sin PR (rama `feat/store-app-products-t5`) |
 | T6 | Android: crear y editar | igual que T3 | Android | pendiente |
 | T7 | Android: fotos | igual que T4 | Android | pendiente |
 | T8 | Prueba manual en QA, ambas apps, por rol | todas | — | pendiente |
@@ -148,3 +148,4 @@ Según `odd/implementer-guide.md` ("Reporting"): commits, especificaciones cubie
 - L5 (2026-12-23): T2 implementada en iOS por Claude. Las acciones de S7 (editar, agregar variante, fotos, eliminar) y los verbos PATCH/DELETE/multipart pasan a T3 y T4.
 - L6 (2026-12-24): T3 implementada en iOS por Claude. Las fotos al crear (S8) quedan en T4.
 - L7 (2026-12-24): T4 implementada en iOS por Claude. La QA de fotos se hizo con un S3 falso en local (variables `S3_*` del proceso) para no escribir en el almacenamiento real.
+- L8 (2026-12-24): T5 implementada en Android por Claude. En el emulador contra QA, con la cuenta de dueño, se probó: lista, búsqueda y detalle. Quedan para T8: otros roles, sin conexión, paginación y productos con fotos.
