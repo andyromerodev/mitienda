@@ -44,7 +44,7 @@ Objetivo: que el dueño vea en Android y iOS el mismo reporte de ventas que ya t
 | T1 | Web | Zona horaria por tienda en reportes, gastos y resumen. | S4 | hecha |
 | T2 | Web | Feature `src/features/reports` y ruta `GET …/reportes`. | S1–S3 | hecha |
 | T3 | iOS | `Features/Reports` (Domain, Data, UI) y entrada en "Más". | S5–S8 | pendiente |
-| T4 | Android | `features/reports` (domain, data, presentation) y entrada en "Más". | S5–S8 | pendiente |
+| T4 | Android | `features/reports` (domain, data, presentation) y entrada en "Más". | S5–S8 | hecha |
 | T5 | Todas | Verificación manual. | S1–S8 | pendiente |
 
 ### Notas por tarea
@@ -71,3 +71,4 @@ Commits, specs cubiertas, número real de tests, qué no se ejecutó y desviacio
 - L2 (2026-12-24, dueño): "Sí, apruebo las seis" (D1–D6).
 - L3 (2026-12-24, dueño): "implementa todo lo que puedas del plan, yo voy a descansar un rato y necesito que hagas todo lo que puedas sin preguntarme en el plan". Commits locales, sin push, PR ni despliegue.
 - L4 (T2): Worker comprimido 2997.78 KiB antes y 2999.37 KiB después (límite 3072 KiB).
+- L5 (T4): Android en `feat/store-app-reports-t4` (4471985); 388 pruebas unitarias sin fallos.
