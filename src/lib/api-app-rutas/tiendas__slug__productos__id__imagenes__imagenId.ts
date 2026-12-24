@@ -1,12 +1,12 @@
-import { ejecutarAccion, miembroApi, ruta } from "@/lib/api-app";
+import { ejecutarAccion, miembroApi } from "@/lib/api-app";
 import { borrarImagen } from "@/app/panel/[slug]/productos/acciones";
+import { createProductRoute } from "@/features/products/application/product-route";
 import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 
-type Ctx = { params: Promise<{ slug: string; id: string; imagenId: string }> };
+type Params = { slug: string; id: string; imagenId: string };
 
 /** DELETE → borra una imagen del producto. */
-export const DELETE = ruta(async (req, { params }: Ctx) => {
-  const { slug, id, imagenId } = await params;
-  await miembroApi(req, slug, rolesForCatalogWrites());
-  return ejecutarAccion(() => borrarImagen(slug, id, imagenId, undefined));
-});
+export const DELETE = createProductRoute<Params>(
+  { miembroApi, roles: rolesForCatalogWrites() },
+  async (_req, { slug, id, imagenId }) => ejecutarAccion(() => borrarImagen(slug, id, imagenId, undefined)),
+);
