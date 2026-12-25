@@ -9,7 +9,8 @@ import { requireMiembro, suscripcionVigente } from "@/lib/acceso";
 import { esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { VALORES_METODO_PAGO } from "@/lib/metodos-pago";
 import { MAX_CANTIDAD_ITEM, MAX_ITEMS_VENTA, anularVenta, crearVenta } from "@/lib/ventas";
-import { inicioDelDiaLima } from "@/lib/fechas";
+import { startOfDayInTimeZone, todayInTimeZone } from "@/lib/fechas";
+import { getCountryConfig } from "@/lib/countries";
 
 const esquemaCobro = z.object({
   /** Lo genera el navegador por cada carrito: si el cobro se envía dos veces, no se duplica. */
@@ -65,6 +66,7 @@ export async function anularVentaAccion(slug: string, ventaId: string): Promise<
   try {
     const { tienda, usuario, rol } = await requireMiembro(slug);
     if (!z.uuid().safeParse(ventaId).success) return { error: "Venta no válida." };
+    const { timeZone } = getCountryConfig(tienda.pais);
 
     const { numero } = await conTienda(tienda.id, async (tx) => {
       if (rol !== "dueno") {
@@ -73,7 +75,7 @@ export async function anularVentaAccion(slug: string, ventaId: string): Promise<
           .from(schema.ventas)
           .where(eq(schema.ventas.id, ventaId));
         if (!v) throw new Error("Venta no encontrada.");
-        if (v.usuarioId !== usuario.id || v.fecha < inicioDelDiaLima()) {
+        if (v.usuarioId !== usuario.id || v.fecha < startOfDayInTimeZone(todayInTimeZone(timeZone), timeZone)) {
           throw new Error("Solo el dueño puede anular ventas de otros días o de otra persona.");
         }
       }

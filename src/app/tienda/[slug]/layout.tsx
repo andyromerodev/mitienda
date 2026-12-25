@@ -13,6 +13,7 @@ import { shopColorVariables } from "@/features/theme/domain/shop-color";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
 import { STOREFRONT_ID, THEME_SCRIPT } from "@/features/theme/ui/theme-script";
 import { AnaliticaVitrina } from "@/components/analitica-vitrina";
+import { getCountryConfig } from "@/lib/countries";
 
 export async function generateMetadata({ params }: LayoutProps<"/tienda/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -93,7 +94,7 @@ export default async function VitrinaLayout({ children, params }: LayoutProps<"/
         {tienda.direccion && <p>{tienda.direccion}</p>}
         <p>Tienda creada con MiTienda</p>
       </footer>
-      <AnaliticaVitrina tiendaId={tienda.id} />
+      <AnaliticaVitrina tiendaId={tienda.id} timeZone={getCountryConfig(tienda.pais).timeZone} />
       <Suspense>
         <BarraVitrina base={base} categorias={categorias.map(({ slug, nombre }) => ({ slug, nombre }))} whatsapp={whatsapp} />
       </Suspense>

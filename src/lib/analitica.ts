@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { conTienda } from "@/db";
+import { storeTimeZoneSql } from "./store-time-zone";
 
 /**
  * Analítica de la vitrina para el dueño. Solo contadores agregados por día
@@ -30,7 +31,7 @@ export type EventoVitrina = {
   nuevoVisitante: boolean;
 };
 
-/** Suma un evento a los contadores del día (hora de Lima). Un solo viaje a la base. */
+/** Suma un evento a los contadores del día (hora de la tienda). Un solo viaje a la base. */
 export async function registrarEvento(e: EventoVitrina) {
   const vista = e.tipo === "vista" ? 1 : 0;
   const clic = e.tipo === "whatsapp" ? 1 : 0;
@@ -38,7 +39,7 @@ export async function registrarEvento(e: EventoVitrina) {
 
   await conTienda(e.tiendaId, (tx) =>
     tx.execute(sql`
-      with hoy as (select (now() at time zone 'America/Lima')::date as fecha),
+      with hoy as (select (now() at time zone ${storeTimeZoneSql(e.tiendaId)})::date as fecha),
       producto as (
         insert into vistas_producto_diarias as v (tienda_id, producto_id, fecha, vistas, clics_whatsapp)
         select p.tienda_id, p.id, hoy.fecha, ${vista}, ${clic}
@@ -67,18 +68,18 @@ export type ReporteVisitas = {
   productos: ProductoVisto[];
 };
 
-export async function reporteVisitas(tiendaId: string, rango: RangoAnalitica): Promise<ReporteVisitas> {
+export async function reporteVisitas(tiendaId: string, rango: RangoAnalitica, timeZone: string): Promise<ReporteVisitas> {
   const atras = RANGOS_ANALITICA[rango].dias - 1;
 
   return conTienda(tiendaId, async (tx) => {
-    const desde = sql`((now() at time zone 'America/Lima')::date - ${atras}::int)`;
+    const desde = sql`((now() at time zone ${timeZone})::date - ${atras}::int)`;
 
     const serie = await tx.execute<{ fecha: string; vistas: number; visitantes: number; clics: number }>(sql`
       select to_char(g.fecha, 'YYYY-MM-DD') as fecha,
              coalesce(d.vistas, 0)::int as vistas,
              coalesce(d.visitantes, 0)::int as visitantes,
              coalesce(d.clics_whatsapp, 0)::int as clics
-      from generate_series(${desde}, (now() at time zone 'America/Lima')::date, interval '1 day') as g(fecha)
+      from generate_series(${desde}, (now() at time zone ${timeZone})::date, interval '1 day') as g(fecha)
       left join visitas_diarias d on d.fecha = g.fecha::date
       order by g.fecha
     `);
@@ -99,7 +100,7 @@ export async function reporteVisitas(tiendaId: string, rango: RangoAnalitica): P
       await tx.execute<{ n: number }>(sql`
         select count(*)::int as n from ventas
         where canal = 'whatsapp' and estado <> 'anulada'
-          and (created_at at time zone 'America/Lima')::date >= ${desde}
+          and (created_at at time zone ${timeZone})::date >= ${desde}
       `)
     ).rows;
 

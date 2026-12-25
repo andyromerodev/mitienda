@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
 import { RANGOS_ANALITICA, esRangoAnalitica, reporteVisitas, type RangoAnalitica } from "@/lib/analitica";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,7 @@ export default async function Visitas({ params, searchParams }: PageProps<"/pane
   const { tienda } = await requireMiembro(slug, ["dueno"]);
   const { dias } = await searchParams;
   const rango: RangoAnalitica = esRangoAnalitica(dias) ? dias : "30";
-  const { serie, totales, productos } = await reporteVisitas(tienda.id, rango);
+  const { serie, totales, productos } = await reporteVisitas(tienda.id, rango, getCountryConfig(tienda.pais).timeZone);
   const base = `/panel/${slug}/reportes/visitas`;
   const porcentaje = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 1000) / 10}%` : "—");
   const maxVistas = Math.max(...productos.map((p) => p.vistas), 1);

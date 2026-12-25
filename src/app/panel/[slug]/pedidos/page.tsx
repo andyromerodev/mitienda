@@ -3,6 +3,7 @@ import { desc, eq, inArray, sql } from "drizzle-orm";
 import { MessageCircle } from "lucide-react";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import { METODOS_PAGO, etiquetaMetodoPago } from "@/lib/metodos-pago";
 import { formatoMoneda } from "@/lib/utils";
@@ -24,11 +25,15 @@ const etiquetaEstado = {
 
 const METODOS = METODOS_PAGO.map(({ valor, etiqueta }) => ({ valor, etiqueta }));
 
-const fechaHora = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 
 export default async function Pedidos({ params }: PageProps<"/panel/[slug]/pedidos">) {
   const { slug } = await params;
   const { tienda } = await requireMiembro(slug);
+  const fechaHora = new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: getCountryConfig(tienda.pais).timeZone,
+  });
 
   const { pedidos, items } = await conTienda(tienda.id, async (tx) => {
     const pedidos = await tx
