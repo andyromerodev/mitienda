@@ -5,19 +5,21 @@ import { count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { conTienda, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
+import { endOfDayInTimeZone, esFechaValida, startOfDayInTimeZone } from "@/lib/fechas";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
 import { MAX_CUPONES_POR_TIENDA, normalizarCodigo } from "@/lib/cupones";
 import { exigirPlanVigente, frenarRafagas } from "@/lib/limites";
 
 const vacioAUndefined = (v: unknown) => (v === "" || v == null ? undefined : v);
-// "2026-12-31" -> inicio o fin de ese día en hora de Lima (UTC-5).
-const fecha = (hora: string) =>
+// "2026-12-31" -> start or end of that day in the store's time zone.
+const fecha = (toInstant: (date: string) => Date) =>
   z.preprocess(
-    (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T${hora}-05:00`) : undefined),
+    (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? toInstant(esFechaValida(v) ? v : "") : undefined),
     z.date().optional(),
   );
 
-const esquemaCupon = z
+const esquemaCupon = (timeZone: string) => z
   .object({
     codigo: z
       .string()
@@ -26,8 +28,8 @@ const esquemaCupon = z
     tipo: z.enum(["porcentaje", "monto"], { message: "Elige el tipo de descuento" }),
     valor: z.coerce.number({ message: "Escribe el descuento" }).positive("El descuento debe ser mayor que 0").max(9_999_999),
     minimo: z.preprocess(vacioAUndefined, z.coerce.number().min(0, "El mínimo no puede ser negativo").max(9_999_999).optional()),
-    desde: fecha("00:00:00"),
-    hasta: fecha("23:59:59"),
+    desde: fecha((d) => (d ? startOfDayInTimeZone(d, timeZone) : new Date(Number.NaN))),
+    hasta: fecha((d) => endOfDayInTimeZone(d, timeZone)),
     maxUsos: z.preprocess(vacioAUndefined, z.coerce.number().int("Los usos deben ser un número entero").min(1, "Al menos 1 uso").max(1_000_000).optional()),
     activo: z.preprocess((v) => v === "on", z.boolean()),
   })
@@ -38,7 +40,7 @@ export async function crearCupon(slug: string, _: EstadoAccion, datos: FormData)
   try {
     const { tienda, usuario } = await requireMiembro(slug, ["dueno"]);
     exigirPlanVigente(tienda);
-    const r = esquemaCupon.safeParse(Object.fromEntries(datos));
+    const r = esquemaCupon(getCountryConfig(tienda.pais).timeZone).safeParse(Object.fromEntries(datos));
     if (!r.success) return { error: r.error.issues[0].message };
     await frenarRafagas(usuario.id);
     const c = r.data;

@@ -32,6 +32,12 @@ export function startOfDayInTimeZone(date: string, timeZone = "America/Lima"): D
   return new Date(utcMidnight - offsetAt(firstGuess));
 }
 
+/** Returns the last second of `date` in `timeZone`, or an invalid Date if `date` is not real. */
+export function endOfDayInTimeZone(date: string, timeZone = "America/Lima"): Date {
+  if (!esFechaValida(date)) return new Date(Number.NaN);
+  return new Date(startOfDayInTimeZone(sumarDias(date, 1), timeZone).getTime() - 1000);
+}
+
 /** ¿Es "AAAA-MM-DD" una fecha válida? */
 export function esFechaValida(fecha: string | undefined | null): fecha is string {
   return !!fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && !Number.isNaN(Date.parse(`${fecha}T00:00:00Z`));

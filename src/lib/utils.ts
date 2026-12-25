@@ -23,7 +23,7 @@ export function formatoMoneda(valor: string | number | null | undefined, moneda 
 
 export function formatoFecha(
   fecha: Date | string | null | undefined,
-  timeZone = "America/Lima",
+  timeZone: string,
   locale = "es-PE",
 ): string {
   if (!fecha) return "-";

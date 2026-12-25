@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import Link from "next/link";
 import { AlertTriangle, Clock, ExternalLink } from "lucide-react";
 import { diasParaVencer, requireMiembro, suscripcionVigente } from "@/lib/acceso";
@@ -68,7 +69,7 @@ export default async function TiendaLayout({ children, params }: LayoutProps<"/p
       <div className="min-w-0 flex-1 space-y-4">
         {!vigente && (
           <Aviso>
-            Tu plan venció el {formatoFecha(tienda.planVenceEn)}. Tu vitrina no está visible.{" "}
+            Tu plan venció el {formatoFecha(tienda.planVenceEn, getCountryConfig(tienda.pais).timeZone)}. Tu vitrina no está visible.{" "}
             <Link className="underline" href={`/panel/${slug}/suscripcion`}>
               Renueva con Yape
             </Link>

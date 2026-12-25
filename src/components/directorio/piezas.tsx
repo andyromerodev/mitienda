@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import Form from "next/form";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ImageOff, MapPin, Search, Store, Tag } from "lucide-react";
@@ -147,7 +148,7 @@ export function TarjetaProducto({ p }: { p: ProductoDirectorio }) {
           </p>
         )}
         {p.oferta != null && p.oferta_hasta && (
-          <p className="text-muted-foreground text-xs">Hasta el {formatoFecha(p.oferta_hasta)}</p>
+          <p className="text-muted-foreground text-xs">Hasta el {formatoFecha(p.oferta_hasta, getCountryConfig(p.pais).timeZone)}</p>
         )}
       </div>
     </a>
