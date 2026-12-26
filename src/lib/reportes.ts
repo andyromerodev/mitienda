@@ -1,6 +1,9 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { conTienda } from "@/db";
+import { PERIODOS, type Periodo } from "./report-periods";
+
+export { PERIODOS, esPeriodo, type Periodo } from "./report-periods";
 
 /**
  * Reportes del panel. Solo cuentan ventas con estado 'pagada'.
@@ -9,18 +12,6 @@ import { conTienda } from "@/db";
  * (costo guardado al vender) o, si no existe, del costo actual de la variante.
  * Si un item no tiene ningún costo, no suma a la ganancia y se avisa en pantalla.
  */
-export const PERIODOS = {
-  dia: { etiqueta: "Día", unidad: "day", cantidad: 14, rango: "últimos 14 días" },
-  semana: { etiqueta: "Semana", unidad: "week", cantidad: 12, rango: "últimas 12 semanas" },
-  mes: { etiqueta: "Mes", unidad: "month", cantidad: 12, rango: "últimos 12 meses" },
-} as const;
-
-export type Periodo = keyof typeof PERIODOS;
-
-export function esPeriodo(valor: unknown): valor is Periodo {
-  return typeof valor === "string" && valor in PERIODOS;
-}
-
 export type PuntoVentas = {
   /** Inicio del día, semana o mes en la zona horaria de la tienda, "YYYY-MM-DD". */
   inicio: string;
