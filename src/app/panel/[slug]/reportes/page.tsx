@@ -33,7 +33,7 @@ export default async function Reportes({ params, searchParams }: PageProps<"/pan
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="text-muted-foreground text-sm">Ventas pagadas de los {PERIODOS[periodo].rango}.</p>
+        <p className="text-muted-foreground text-sm">Ventas pagadas de {PERIODOS[periodo].rango}.</p>
         <nav aria-label="Agrupar por" className="bg-muted inline-flex rounded-lg p-1">
           {(Object.keys(PERIODOS) as Periodo[]).map((k) => (
             <Link
@@ -122,7 +122,7 @@ export default async function Reportes({ params, searchParams }: PageProps<"/pan
       <Card>
         <CardHeader>
           <CardTitle>Lo más vendido</CardTitle>
-          <CardDescription>Por unidades, en los {PERIODOS[periodo].rango}.</CardDescription>
+          <CardDescription>Por unidades, en {PERIODOS[periodo].rango}.</CardDescription>
         </CardHeader>
         <CardContent>
           {masVendidos.length === 0 ? (
