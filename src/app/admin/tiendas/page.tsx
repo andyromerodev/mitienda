@@ -89,7 +89,7 @@ export default async function TiendasAdmin({ searchParams }: PageProps<"/admin/t
                     <Badge variant="secondary">{tienda.slug}</Badge>
                   </CardTitle>
                   <CardDescription>
-                    {nombreRubro(tienda.rubro)} · {ubicacion} · {formatoFecha(tienda.createdAt)}
+                    {nombreRubro(tienda.rubro)} · {ubicacion} · {formatoFecha(tienda.createdAt, getCountryConfig(tienda.pais).timeZone)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
@@ -182,7 +182,7 @@ export default async function TiendasAdmin({ searchParams }: PageProps<"/admin/t
                   {tienda.estado}
                 </Badge>
               </TableCell>
-              <TableCell>{formatoFecha(tienda.planVenceEn)}</TableCell>
+              <TableCell>{formatoFecha(tienda.planVenceEn, getCountryConfig(tienda.pais).timeZone)}</TableCell>
               <TableCell>
                 {tienda.estado === "pendiente" ? (
                   <Link href="/admin/tiendas?estado=pendiente" className="text-muted-foreground hover:text-foreground text-xs underline">

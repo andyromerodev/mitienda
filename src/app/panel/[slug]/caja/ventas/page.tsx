@@ -4,7 +4,8 @@ import { and, asc, desc, gte, inArray, lt, ne } from "drizzle-orm";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { conTienda, db, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
-import { esFechaValida, hoyLima, inicioDelDiaLima, sumarDias } from "@/lib/fechas";
+import { esFechaValida, startOfDayInTimeZone, sumarDias, todayInTimeZone } from "@/lib/fechas";
+import { getCountryConfig } from "@/lib/countries";
 import { METODOS_PAGO } from "@/lib/metodos-pago";
 import { cn, formatoMoneda } from "@/lib/utils";
 import { PestanasCaja } from "@/components/caja/pestanas-caja";
@@ -19,10 +20,11 @@ export default async function PaginaVentas({ params, searchParams }: PageProps<"
   const { fecha: fechaParam } = await searchParams;
   const { tienda, usuario, rol } = await requireMiembro(slug);
 
-  const hoy = hoyLima();
+  const { timeZone } = getCountryConfig(tienda.pais);
+  const hoy = todayInTimeZone(timeZone);
   const fecha = typeof fechaParam === "string" && esFechaValida(fechaParam) && fechaParam <= hoy ? fechaParam : hoy;
-  const desde = inicioDelDiaLima(fecha);
-  const hasta = inicioDelDiaLima(sumarDias(fecha, 1));
+  const desde = startOfDayInTimeZone(fecha, timeZone);
+  const hasta = startOfDayInTimeZone(sumarDias(fecha, 1), timeZone);
 
   const { filas, items } = await conTienda(tienda.id, async (tx) => {
     // Los pedidos pendientes de WhatsApp se ven en su propia sección; aquí solo lo cobrado o anulado.
@@ -62,7 +64,7 @@ export default async function PaginaVentas({ params, searchParams }: PageProps<"
   })).filter((m) => m.total > 0);
   const anuladas = filas.length - pagadas.length;
 
-  const inicioHoy = inicioDelDiaLima(hoy);
+  const inicioHoy = startOfDayInTimeZone(hoy, timeZone);
   const lista: VentaLista[] = filas.map((f) => ({
     id: f.id,
     numero: f.numero,
@@ -145,7 +147,7 @@ export default async function PaginaVentas({ params, searchParams }: PageProps<"
       ) : (
         <ul className="divide-y rounded-lg border">
           {lista.map((venta) => (
-            <FilaVenta key={venta.id} slug={slug} venta={venta} moneda={tienda.moneda} />
+            <FilaVenta key={venta.id} slug={slug} venta={venta} moneda={tienda.moneda} timeZone={timeZone} />
           ))}
         </ul>
       )}

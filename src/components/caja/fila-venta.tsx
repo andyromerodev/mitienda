@@ -24,9 +24,9 @@ export type VentaLista = {
   puedeAnular: boolean;
 };
 
-const hora = new Intl.DateTimeFormat("es-PE", { timeStyle: "short", timeZone: "America/Lima" });
 
-export function FilaVenta({ slug, venta, moneda }: { slug: string; venta: VentaLista; moneda: string }) {
+export function FilaVenta({ slug, venta, moneda, timeZone }: { slug: string; venta: VentaLista; moneda: string; timeZone: string }) {
+  const hora = new Intl.DateTimeFormat("es-PE", { timeStyle: "short", timeZone });
   const [abierta, setAbierta] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   const [mensaje, setMensaje] = useState<{ error?: string; ok?: string } | null>(null);

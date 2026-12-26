@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -18,6 +19,7 @@ export default async function PagosAdmin({ searchParams }: PageProps<"/admin/pag
       pago: schema.pagosSuscripcion,
       tienda: schema.tiendas.nombre,
       slug: schema.tiendas.slug,
+      pais: schema.tiendas.pais,
       plan: schema.planes.nombre,
       enviadoPor: schema.user.email,
     })
@@ -48,7 +50,7 @@ export default async function PagosAdmin({ searchParams }: PageProps<"/admin/pag
       </div>
       {pagos.length === 0 && <p className="text-muted-foreground text-sm">No hay pagos {estado}s.</p>}
       <div className="grid gap-4 md:grid-cols-2">
-        {pagos.map(({ pago, tienda, slug, plan, enviadoPor }, i) => (
+        {pagos.map(({ pago, tienda, slug, pais, plan, enviadoPor }, i) => (
           <Card key={pago.id}>
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
@@ -56,7 +58,7 @@ export default async function PagosAdmin({ searchParams }: PageProps<"/admin/pag
               </CardTitle>
               <CardDescription>
                 {plan} × {pago.meses} · <strong className="text-foreground">{formatoMoneda(pago.monto)}</strong> ·{" "}
-                {formatoFecha(pago.createdAt)}
+                {formatoFecha(pago.createdAt, getCountryConfig(pais).timeZone)}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">

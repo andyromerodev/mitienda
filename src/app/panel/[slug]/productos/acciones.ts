@@ -10,6 +10,8 @@ import { createOnce } from "@/features/products/application/create-once";
 import { parseClientId } from "@/features/products/domain/product-input";
 import { productDeletionError } from "@/features/products/infrastructure/product-deletion-error";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
+import { endOfDayInTimeZone } from "@/lib/fechas";
 import { variantValuesForUpdate } from "@/features/store-membership/domain/cost-visibility";
 import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
 import { type EstadoAccion, esErrorDeNext, mensajeDeError } from "@/lib/acciones";
@@ -23,7 +25,7 @@ const entero = z.coerce.number().int().min(0);
 const texto = (max = 200) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(max).optional());
 
-const esquemaProducto = z.object({
+const esquemaProducto = (timeZone: string) => z.object({
   nombre: z.string().trim().min(2, "El nombre es muy corto").max(150),
   descripcion: texto(5000),
   marca: texto(80),
@@ -34,9 +36,9 @@ const esquemaProducto = z.object({
   mostrarPrecioPublico: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   mostrarStockPublico: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   promo: texto(30),
-  // "2026-12-31" -> fin de ese día en hora de Lima (UTC-5).
+  // "2026-12-31" -> end of that day in the store's time zone.
   ofertaHasta: z.preprocess(
-    (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T23:59:59-05:00`) : undefined),
+    (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? endOfDayInTimeZone(v, timeZone) : undefined),
     z.date().optional(),
   ),
 });
@@ -109,7 +111,7 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
     const { tienda, usuario } = await requireMiembro(slug, rolesForCatalogWrites());
     exigirPlanVigente(tienda);
     await frenarRafagas(usuario.id);
-    const p = esquemaProducto.safeParse(leer(datos));
+    const p = esquemaProducto(getCountryConfig(tienda.pais).timeZone).safeParse(leer(datos));
     if (!p.success) return { error: p.error.issues[0].message };
     const v = esquemaVariante.safeParse(leer(datos));
     if (!v.success) return { error: v.error.issues[0].message };
@@ -208,7 +210,7 @@ export async function crearProducto(slug: string, _: EstadoAccion, datos: FormDa
 export async function actualizarProducto(slug: string, productoId: string, _: EstadoAccion, datos: FormData): Promise<EstadoAccion> {
   try {
     const { tienda } = await requireMiembro(slug, rolesForCatalogWrites());
-    const p = esquemaProducto.safeParse(leer(datos));
+    const p = esquemaProducto(getCountryConfig(tienda.pais).timeZone).safeParse(leer(datos));
     if (!p.success) return { error: p.error.issues[0].message };
     await conTienda(tienda.id, async (tx) => {
       await tx

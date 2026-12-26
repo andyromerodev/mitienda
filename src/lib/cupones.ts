@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import "server-only";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { schema, type Tx } from "@/db";
@@ -64,8 +65,10 @@ export async function evaluarCupon(
       return { ok: false, error: "Ese cupón ya venció." };
     case "agotado":
       return { ok: false, error: "Ese cupón ya se agotó." };
-    case "programado":
-      return { ok: false, error: `Ese cupón vale desde el ${formatoFecha(cupon.desde)}.` };
+    case "programado": {
+      const [shop] = await tx.select({ pais: schema.tiendas.pais }).from(schema.tiendas).where(eq(schema.tiendas.id, cupon.tiendaId));
+      return { ok: false, error: `Ese cupón vale desde el ${formatoFecha(cupon.desde, getCountryConfig(shop?.pais).timeZone)}.` };
+    }
   }
   if (cupon.minimo && subtotal < Number(cupon.minimo)) {
     return { ok: false, error: `Este cupón vale en compras desde ${formatoMoneda(cupon.minimo, moneda)}.` };

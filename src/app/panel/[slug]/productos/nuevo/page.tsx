@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import type { Metadata } from "next";
 import { conTienda } from "@/db";
 import { rolesForCatalogWrites } from "@/features/store-membership/domain/write-permissions";
@@ -25,7 +26,7 @@ export default async function NuevoProducto({ params }: PageProps<"/panel/[slug]
       </CardHeader>
       <CardContent>
         <Formulario action={crearProducto.bind(null, slug)} boton="Crear producto" enviando="Creando producto…">
-          <CamposProducto rubro={tienda.rubro} categorias={categorias} />
+          <CamposProducto timeZone={getCountryConfig(tienda.pais).timeZone} rubro={tienda.rubro} categorias={categorias} />
           <hr />
           <p className="text-muted-foreground text-sm">
             Precio y stock. Si el producto tiene tallas, colores o medidas, después de crearlo agregas más variantes.

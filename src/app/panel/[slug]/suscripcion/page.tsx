@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import { asc, desc, eq } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
 import { requireMiembro, suscripcionVigente } from "@/lib/acceso";
@@ -41,7 +42,7 @@ export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/s
             {vigente ? <Badge variant="success">Vigente</Badge> : <Badge variant="destructive">Vencido</Badge>}
           </CardTitle>
           <CardDescription>
-            {vigente ? "Vence" : "Venció"} el {formatoFecha(tienda.planVenceEn)}
+            {vigente ? "Vence" : "Venció"} el {formatoFecha(tienda.planVenceEn, getCountryConfig(tienda.pais).timeZone)}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -115,7 +116,7 @@ export default async function Suscripcion({ params }: PageProps<"/panel/[slug]/s
               {pagos.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
-                    {formatoFecha(p.createdAt)} · {planes.find((x) => x.id === p.planId)?.nombre} × {p.meses} ·{" "}
+                    {formatoFecha(p.createdAt, getCountryConfig(tienda.pais).timeZone)} · {planes.find((x) => x.id === p.planId)?.nombre} × {p.meses} ·{" "}
                     {formatoMoneda(p.monto)}
                   </span>
                   <span className="flex items-center gap-2">

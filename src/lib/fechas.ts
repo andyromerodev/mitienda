@@ -1,6 +1,3 @@
-/** Perú no tiene horario de verano: Lima es siempre UTC-5. */
-const DESFASE_LIMA_MS = 5 * 60 * 60 * 1000;
-
 /** Returns "YYYY-MM-DD" for the given IANA time zone (handles DST such as America/Havana). */
 export function todayInTimeZone(timeZone = "America/Lima", now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -35,19 +32,15 @@ export function startOfDayInTimeZone(date: string, timeZone = "America/Lima"): D
   return new Date(utcMidnight - offsetAt(firstGuess));
 }
 
-/** Fecha de hoy en Lima como "AAAA-MM-DD". */
-export function hoyLima(ahora = new Date()): string {
-  return new Date(ahora.getTime() - DESFASE_LIMA_MS).toISOString().slice(0, 10);
+/** Returns the last second of `date` in `timeZone`, or an invalid Date if `date` is not real. */
+export function endOfDayInTimeZone(date: string, timeZone = "America/Lima"): Date {
+  if (!esFechaValida(date)) return new Date(Number.NaN);
+  return new Date(startOfDayInTimeZone(sumarDias(date, 1), timeZone).getTime() - 1000);
 }
 
 /** ¿Es "AAAA-MM-DD" una fecha válida? */
 export function esFechaValida(fecha: string | undefined | null): fecha is string {
   return !!fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && !Number.isNaN(Date.parse(`${fecha}T00:00:00Z`));
-}
-
-/** Instante en que empieza el día `fecha` (por defecto hoy) en Lima. */
-export function inicioDelDiaLima(fecha: string = hoyLima()): Date {
-  return new Date(Date.parse(`${fecha}T00:00:00Z`) + DESFASE_LIMA_MS);
 }
 
 /** Suma días a "AAAA-MM-DD". */

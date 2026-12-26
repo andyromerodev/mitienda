@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { conTienda, db, schema } from "@/db";
 import { requireMiembro } from "@/lib/acceso";
+import { getCountryConfig } from "@/lib/countries";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -59,7 +60,7 @@ export default async function Inventario({ params }: PageProps<"/panel/[slug]/in
       .where(eq(m.tiendaId, tienda.id)),
   ]);
   const nombre = new Map(usuarios.map((u) => [u.id, u.name]));
-  const fmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
+  const fmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: getCountryConfig(tienda.pais).timeZone });
 
   return (
     <div className="space-y-6">

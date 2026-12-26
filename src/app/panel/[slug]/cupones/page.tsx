@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { TicketPercent } from "lucide-react";
 import { conTienda, schema } from "@/db";
@@ -64,8 +65,8 @@ export default async function Cupones({ params }: PageProps<"/panel/[slug]/cupon
               {cupones.map(({ cupon, usos, descontado }) => {
                 const estado = estadoCupon(cupon, usos, ahora);
                 const vigencia = [
-                  cupon.desde && `desde ${formatoFecha(cupon.desde)}`,
-                  cupon.hasta && `hasta ${formatoFecha(cupon.hasta)}`,
+                  cupon.desde && `desde ${formatoFecha(cupon.desde, getCountryConfig(tienda.pais).timeZone)}`,
+                  cupon.hasta && `hasta ${formatoFecha(cupon.hasta, getCountryConfig(tienda.pais).timeZone)}`,
                 ].filter(Boolean);
                 return (
                   <li key={cupon.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">

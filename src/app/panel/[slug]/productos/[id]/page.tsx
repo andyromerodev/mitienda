@@ -1,3 +1,4 @@
+import { getCountryConfig } from "@/lib/countries";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronDown, ExternalLink, Plus } from "lucide-react";
@@ -50,6 +51,7 @@ export default async function EditarProducto({ params }: PageProps<"/panel/[slug
         <CardContent>
           <Formulario action={actualizarProducto.bind(null, slug, producto.id)}>
             <CamposProducto
+              timeZone={getCountryConfig(tienda.pais).timeZone}
               rubro={tienda.rubro}
               categorias={categorias}
               valores={{ ...producto, categoria: producto.categoria }}

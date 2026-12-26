@@ -1,3 +1,4 @@
+import { todayInTimeZone } from "@/lib/fechas";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/components/campo";
@@ -6,6 +7,7 @@ import { Interruptor } from "@/components/ui/interruptor";
 import { RUBROS, type Rubro, atributosATexto } from "@/lib/utils";
 
 type Props = {
+  timeZone: string;
   rubro: string;
   categorias: { id: string; nombre: string }[];
   valores?: {
@@ -23,13 +25,12 @@ type Props = {
   };
 };
 
-/** Fecha en formato yyyy-mm-dd (hora de Lima) para <input type="date">. */
-function fechaInput(fecha?: Date | null): string {
-  if (!fecha) return "";
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(fecha);
+/** yyyy-mm-dd in the store's time zone, for <input type="date">. */
+function fechaInput(timeZone: string, fecha?: Date | null): string {
+  return fecha ? todayInTimeZone(timeZone, fecha) : "";
 }
 
-export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
+export function CamposProducto({ rubro, categorias, timeZone, valores = {} }: Props) {
   const ejemplo = RUBROS[(rubro as Rubro) in RUBROS ? (rubro as Rubro) : "otro"].atributos;
   return (
     <>
@@ -68,7 +69,7 @@ export function CamposProducto({ rubro, categorias, valores = {} }: Props) {
               <Input id="promo" name="promo" maxLength={30} defaultValue={valores.promo ?? ""} />
             </Campo>
             <Campo label="Oferta válida hasta" htmlFor="ofertaHasta" ayuda="Vacío = hasta que quites el precio de oferta.">
-              <Input id="ofertaHasta" name="ofertaHasta" type="date" defaultValue={fechaInput(valores.ofertaHasta)} />
+              <Input id="ofertaHasta" name="ofertaHasta" type="date" defaultValue={fechaInput(timeZone, valores.ofertaHasta)} />
             </Campo>
           </div>
         </div>
