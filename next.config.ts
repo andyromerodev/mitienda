@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // dependen de la sesión o del subdominio, y así el deploy en
   // Cloudflare (OpenNext) es más simple.
   cacheComponents: false,
+  // Turbopack copies these into every server layer; as externals the Worker
+  // bundler includes each one only once and the upload stays under 3 MiB.
+  serverExternalPackages: ["better-auth", "drizzle-orm"],
   experimental: {
     serverActions: {
       // Fotos de productos y comprobantes de Yape se suben por Server Actions.
